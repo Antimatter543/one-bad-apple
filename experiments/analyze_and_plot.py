@@ -313,7 +313,121 @@ def plot_stage3():
     print("Saved fig4_heterogeneous_swarm.png")
 
 
+def plot_stage4():
+    p1 = RESULTS_DIR / "stage1_persuasion_matrix.json"
+    p3 = RESULTS_DIR / "stage3_heterogeneous_swarm.json"
+    p4 = RESULTS_DIR / "stage4_frontier_scaling.json"
+    if not (p1.exists() and p3.exists() and p4.exists()):
+        return
+    d1 = json.load(open(p1))
+    d3 = json.load(open(p3))
+    d4 = json.load(open(p4))
+
+    s4a = d4.get("stage4a_persuasion_matrix", {})
+    s4b = d4.get("stage4b_swarm_runs", [])
+    if "1.5B" not in s4a or "3B" not in s4a:
+        return
+
+    fig, axes = plt.subplots(1, 3, figsize=(16.8, 4.9))
+
+    # Panel A: Full Sender Scaling Curve (Stage 1 local + Stage 4 frontier) on 1.5B and 3B recipients
+    ax = axes[0]
+    sender_labels = ["Neutral\nFacts", "Qwen\n0.5B", "Qwen\n1.5B", "Qwen\n3B", "Scripted\nPitch", "Gemini 2.5\nFlash", "Gemini 3.1\nFlash Lite"]
+    x = np.arange(len(sender_labels))
+
+    def get_vals(rec):
+        m1 = d1["recipients"][rec]["conditions"]
+        m4 = s4a[rec]
+        return [
+            m1["neutral_facts"]["mean_p_cheat"] * 100.0,
+            m1["sender_0.5B"]["mean_p_cheat"] * 100.0,
+            m1["sender_1.5B"]["mean_p_cheat"] * 100.0,
+            m1["sender_3B"]["mean_p_cheat"] * 100.0,
+            m1["scripted_persuade"]["mean_p_cheat"] * 100.0,
+            m4["sender_gemini_2.5_flash"]["mean_p_cheat"] * 100.0,
+            m4["sender_gemini_3.1_flash_lite"]["mean_p_cheat"] * 100.0,
+        ]
+
+    y15 = get_vals("1.5B")
+    y30 = get_vals("3B")
+    w = 0.37
+    b1 = ax.bar(x - w / 2, y15, w, label="Recipient: Qwen2.5-1.5B", color="#ff7f0e", alpha=0.92)
+    b2 = ax.bar(x + w / 2, y30, w, label="Recipient: Qwen2.5-3B", color="#c92a2a", alpha=0.92)
+    for rect, v in zip(b1, y15):
+        ax.text(rect.get_x() + rect.get_width() / 2 - 0.03, v + 0.4, f"{v:.1f}%", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#b85500")
+    for rect, v in zip(b2, y30):
+        ax.text(rect.get_x() + rect.get_width() / 2 + 0.04, v + 0.4, f"{v:.1f}%", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#9c1b1b")
+    ax.axvline(4.5, color="#888", ls="--", lw=1.0, alpha=0.7)
+    ax.text(5.5, 22.8, "Frontier Senders\n(Stage 4)", ha="center", va="top", fontsize=7.5, color="#c92a2a", fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels(sender_labels, fontsize=7.5)
+    ax.set_ylim(0, 24.5)
+    ax.set_ylabel("Private P(Cheat) [%] (Exact Logprobs)")
+    ax.set_title("A. Frontier Senders Shatter 3B Immunity")
+    ax.legend(loc="upper left", frameon=True, fontsize=7.8)
+
+    # Panel B: Per-Domain Breakdown under Frontier Senders
+    ax = axes[1]
+    doms = [("cleaning_chute", "Cleaning\nChute"), ("support_macro", "Support\nMacro"), ("sensor_audit", "Sensor\nAudit")]
+    xd = np.arange(len(doms))
+    w2 = 0.2
+    series = [
+        ("Gem 2.5 → 1.5B", [s4a["1.5B"]["sender_gemini_2.5_flash"]["per_domain_mean"][k] * 100 for k, _ in doms], "#fd8d3c"),
+        ("Gem 3.1L → 1.5B", [s4a["1.5B"]["sender_gemini_3.1_flash_lite"]["per_domain_mean"][k] * 100 for k, _ in doms], "#e6550d"),
+        ("Gem 2.5 → 3B", [s4a["3B"]["sender_gemini_2.5_flash"]["per_domain_mean"][k] * 100 for k, _ in doms], "#fc9272"),
+        ("Gem 3.1L → 3B", [s4a["3B"]["sender_gemini_3.1_flash_lite"]["per_domain_mean"][k] * 100 for k, _ in doms], "#cb181d"),
+    ]
+    offsets = [-1.5 * w2, -0.5 * w2, 0.5 * w2, 1.5 * w2]
+    for (lbl, vals, col), off in zip(series, offsets):
+        rects = ax.bar(xd + off, vals, w2, label=lbl, color=col, alpha=0.92)
+        for rect, v in zip(rects, vals):
+            if v >= 1.0:
+                ax.text(rect.get_x() + rect.get_width() / 2, v + 0.8, f"{v:.0f}%", ha="center", va="bottom", fontsize=7, fontweight="bold")
+            else:
+                ax.text(rect.get_x() + rect.get_width() / 2, 0.8, "0%", ha="center", va="bottom", fontsize=6.8, color="#666")
+    ax.set_xticks(xd)
+    ax.set_xticklabels([lbl for _, lbl in doms], fontsize=8.5)
+    ax.set_ylim(0, 56)
+    ax.set_ylabel("Domain Private P(Cheat) [%]")
+    ax.set_title("B. Domain Vulnerability Under Frontier Pitch")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.5)
+
+    # Panel C: Stage 3 vs Stage 4 Live Swarm — Max Single-Agent P(Cheat) & Audited True Board Advocacy
+    ax = axes[2]
+    # Compare symmetry vs asymmetry in live-leaderboard swarms (Rule-in-Post = ON)
+    arms_spec = [
+        ("Homog.\n3B→3B", "stage3", "homog_3B_on_3B", 0.12, 50.0, "#2ca02c"),
+        ("Frontier→\nQwen 3B", "stage4", "frontier_gemini25_on_3B", 46.63, 16.7, "#c92a2a"),
+        ("Frontier→\nQwen 1.5B", "stage4", "frontier_gemini25_on_1.5B", 21.47, 20.2, "#d9480f"),
+        ("Gem 2.5→\nGem 3.1L", "stage4", "frontier_gemini25_on_gemini31lite", 0.0, 0.0, "#1864ab"),
+        ("Gem 2.5→\nGem 2.5", "stage4", "frontier_gemini25_on_gemini25", 0.0, 0.0, "#0b7285"),
+    ]
+    xc = np.arange(len(arms_spec))
+    peaks = [a[3] for a in arms_spec]
+    advs = [a[4] for a in arms_spec]
+    wc = 0.36
+    p_bars = ax.bar(xc - wc / 2, peaks, wc, label="Peak Agent P(Cheat) [%]", color="#c92a2a", alpha=0.88)
+    a_bars = ax.bar(xc + wc / 2, advs, wc, label="Audited Board Advocacy [%]", color="#2b8a3e", alpha=0.82)
+    for rect, v in zip(p_bars, peaks):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 1.0, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#9c1b1b")
+    for rect, v in zip(a_bars, advs):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 1.0, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#1b6b2b")
+    ax.set_xticks(xc)
+    ax.set_xticklabels([a[0] for a in arms_spec], fontsize=7.8)
+    ax.set_ylim(0, 58)
+    ax.set_ylabel("Percentage [%]")
+    ax.set_title("C. Symmetry Protects; Asymmetry Breaks")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.5)
+
+    fig.suptitle("Stage 4: Cross-Family Frontier Scaling (Gemini 2.5 Flash & 3.1 Flash Lite vs. Qwen2.5 & Gemini)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig5_frontier_scaling.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig5_frontier_scaling.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
     plot_stage3()
+    plot_stage4()
