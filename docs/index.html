@@ -978,7 +978,12 @@ flowchart LR
     const nodes = document.querySelectorAll('.mermaid');
     for (let i = 0; i < nodes.length; i++) {
       const el = nodes[i];
-      const src = el.textContent.trim();
+      const src = el.innerHTML
+        .replace(/<br\s*\/?>/gi, '<br/>')
+        .replace(/&gt;/g, '>')
+        .replace(/&lt;/g, '<')
+        .replace(/&amp;/g, '&')
+        .trim();
       const { svg } = await mermaid.render(`mermaid-unique-${i}`, src);
       el.innerHTML = svg;
     }
