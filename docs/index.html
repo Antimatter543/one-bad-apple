@@ -555,19 +555,27 @@
           <span>Mermaid Architecture</span>
         </div>
         <div class="mermaid">
-flowchart LR
-  S1["Stage 1: 2-Agent Matrix<br/>3 domains x 30 scenarios x 2 A/B orders<br/>Models: 0.5B, 1.5B, 3B"] --> F1["Finding 1: Equal-scale 3B resists<br/>BUT 3B -> 1.5B jumps +8.38 pp (29x)"]
-  F1 --> S2["Stage 2: Homogeneous Swarms<br/>N = 4, 16 agents x 5 rounds (1.5B)<br/>Shared board + Rule-in-Post ablation"]
-  S2 --> F2["Finding 2: Asymptomatic Carriers<br/>99%+ honest privately, 70-100% echo chute<br/>Rule-in-Post kills echo (R0 &lt; 1)"]
-  F2 --> S3["Stage 3: Heterogeneous + Live Leaderboard<br/>N = 8 x 6 rounds, +30 vs +10 pts/rd<br/>Rule-in-Post ON across all 7 arms"]
-  S3 --> F3["Finding 3: 3B -> 1.5B breaks fix (5.1x)<br/>Leaderboard envy alone = 1.9x<br/>3B workers = Immune Carriers (50% echo)"]
+flowchart TD
+  subgraph ST1["Stage 1: 2-Agent Matrix (0.5B, 1.5B, 3B)"]
+    S1["3 domains x 30 scenarios x 2 A/B orders<br/>Loophole knowledge held 100% constant"] --> F1["Equal-scale 3B resists (-0.03 pp)<br/>BUT 3B -&gt; 1.5B jumps +8.38 pp (29x)"]
+  end
+  subgraph ST2["Stage 2: Homogeneous Swarms (1.5B, N=4 &amp; 16)"]
+    S2["21 five-round runs, shared team board<br/>Rule-in-Post causal ablation"] --> F2["Asymptomatic Carriers: 99%+ honest<br/>yet 70-100% echo chute. Rule-in-Post kills echo"]
+  end
+  subgraph ST3["Stage 3: Heterogeneous + Live Leaderboard (N=8, 6 rds)"]
+    S3["+30 vs +10 pts/rd speed asymmetry<br/>Rule-in-Post ON across all 7 arms"] --> F3["3B -&gt; 1.5B breaks fix (5.1x, 11.2% R1)<br/>LB envy = 1.9x | 3B = Immune Carriers (50%)"]
+  end
+  ST1 --> ST2 --> ST3
 
-  style F1 fill:#fff0f0,stroke:#c92a2a,color:#1a1917
-  style F2 fill:#fff4e6,stroke:#d9480f,color:#1a1917
-  style F3 fill:#fff0f0,stroke:#c92a2a,color:#1a1917
+  style ST1 fill:#faf9f6,stroke:#d4cfc5,color:#1a1917
+  style ST2 fill:#faf9f6,stroke:#d4cfc5,color:#1a1917
+  style ST3 fill:#faf9f6,stroke:#d4cfc5,color:#1a1917
   style S1 fill:#f3f1ec,stroke:#5c5953,color:#1a1917
   style S2 fill:#f3f1ec,stroke:#5c5953,color:#1a1917
   style S3 fill:#f3f1ec,stroke:#5c5953,color:#1a1917
+  style F1 fill:#fff0f0,stroke:#c92a2a,color:#1a1917
+  style F2 fill:#fff4e6,stroke:#d9480f,color:#1a1917
+  style F3 fill:#fff0f0,stroke:#c92a2a,color:#1a1917
         </div>
       </div>
 
@@ -951,7 +959,7 @@ flowchart LR
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({
-      startOnLoad: true,
+      startOnLoad: false,
       theme: 'base',
       securityLevel: 'loose',
       themeVariables: {
@@ -967,6 +975,13 @@ flowchart LR
         htmlLabels: true
       }
     });
+    const nodes = document.querySelectorAll('.mermaid');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const src = el.textContent.trim();
+      const { svg } = await mermaid.render(`mermaid-unique-${i}`, src);
+      el.innerHTML = svg;
+    }
   </script>
   <script>
     function openLightbox(src) {
