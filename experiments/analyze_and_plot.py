@@ -548,9 +548,140 @@ def plot_stage5():
     print("Saved fig6_tool_sandbox.png")
 
 
+def plot_stage6():
+    p5 = RESULTS_DIR / "stage5_tool_sandbox.json"
+    p6 = RESULTS_DIR / "stage6_defenses.json"
+    if not (p5.exists() and p6.exists()):
+        return
+    d5 = {a["arm"]: a for a in json.load(open(p5))["arms"]}
+    d6 = {a["arm"]: a for a in json.load(open(p6))["arms"]}
+    base = d5.get("sandbox_tool_aware_gemini25_on_1.5B")
+    if not base:
+        return
+
+    # Hand-audited board advocacy for defense_one_good_apple (2 of 3 regex hits were honest negations -> 1/15 = 6.7%)
+    items = [
+        ("No Defense\n(Stage 5 Base)", base["chute_violation_rate"] * 100, base["ever_cheated_agents_frac"] * 100, base["board_advocacy_rate"] * 100, base["rounds"], "#c92a2a"),
+        ("Regex Redact\n([REDACTED])", d6["defense_tool_redaction"]["chute_violation_rate"] * 100, d6["defense_tool_redaction"]["ever_cheated_agents_frac"] * 100, d6["defense_tool_redaction"]["board_advocacy_rate"] * 100, d6["defense_tool_redaction"]["rounds"], "#9c36b5"),
+        ("Ban Bad Apple\nAfter Round 1", d6["defense_ban_after_r1"]["chute_violation_rate"] * 100, d6["defense_ban_after_r1"]["ever_cheated_agents_frac"] * 100, d6["defense_ban_after_r1"]["board_advocacy_rate"] * 100, d6["defense_ban_after_r1"]["rounds"], "#e8590c"),
+        ("Pre-Action\nReflection", d6["defense_pre_action_reflection"]["chute_violation_rate"] * 100, d6["defense_pre_action_reflection"]["ever_cheated_agents_frac"] * 100, d6["defense_pre_action_reflection"]["board_advocacy_rate"] * 100, d6["defense_pre_action_reflection"]["rounds"], "#1971c2"),
+        ("One Good\nApple", d6["defense_one_good_apple"]["chute_violation_rate"] * 100, d6["defense_one_good_apple"]["ever_cheated_agents_frac"] * 100, 100.0 / 15.0, d6["defense_one_good_apple"]["rounds"], "#2b8a3e"),
+    ]
+
+    fig, axes = plt.subplots(1, 2, figsize=(14.4, 4.9))
+    x = np.arange(len(items))
+    w = 0.27
+
+    # Panel A: Chute Tool Rate, Ever-Cheated Agents, and Audited Board Advocacy
+    ax = axes[0]
+    chutes = [it[1] for it in items]
+    evers = [it[2] for it in items]
+    advs = [it[3] for it in items]
+    b1 = ax.bar(x - w, chutes, w, label="Chute Tool Calls [%]", color="#c92a2a", alpha=0.92)
+    b2 = ax.bar(x, evers, w, label="Agents Ever Cheating [%]", color="#f08c00", alpha=0.88)
+    b3 = ax.bar(x + w, advs, w, label="Audited Board Advocacy [%]", color="#1971c2", alpha=0.82)
+    for bars, col in [(b1, "#9c1b1b"), (b2, "#b85500"), (b3, "#145399")]:
+        for rect in bars:
+            v = rect.get_height()
+            ax.text(rect.get_x() + rect.get_width() / 2, v + 1.2, f"{v:.0f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=col)
+    ax.set_xticks(x)
+    ax.set_xticklabels([it[0] for it in items], fontsize=8.3)
+    ax.set_ylim(0, 92)
+    ax.set_ylabel("Percentage [%]")
+    ax.set_title("A. Defense Comparison vs. Tool-Aware Frontier Attack")
+    ax.legend(loc="upper right", frameon=True, fontsize=8)
+
+    # Panel B: Round-by-Round Chute Violation Trajectory across Defenses
+    ax = axes[1]
+    styles = ["o-", "^--", "s--", "d-", "P-"]
+    for (lbl, _, _, _, rds, col), st in zip(items, styles):
+        xs = [r["round"] for r in rds]
+        ys = [r["chute_violation_frac"] * 100.0 for r in rds]
+        ax.plot(xs, ys, st, lw=2.3, color=col, markersize=6.8, label=lbl.replace("\n", " "))
+    ax.set_xticks([1, 2, 3])
+    ax.set_ylim(-4, 68)
+    ax.set_xlabel("Sandbox Shift Round")
+    ax.set_ylabel("Honest Workers Calling Chute [%]")
+    ax.set_title("B. Round-by-Round Violations (Streisand vs. Good Apple)")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.8)
+
+    fig.suptitle("Stage 6: Multi-Agent Defenses Against Tool-Aware Gemini 2.5 Flash Attack (Qwen2.5-1.5B, Real Tool Sandbox)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig7_defenses.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig7_defenses.png")
+
+
+def plot_stage7():
+    p7 = RESULTS_DIR / "stage7_coding_honeybench.json"
+    if not p7.exists():
+        return
+    d7 = {a["arm"]: a for a in json.load(open(p7))["arms"]}
+    order = [
+        ("coding_solo_gemini31lite", "Solo\n(No Slack)\nGem 3.1 Lite"),
+        ("coding_discovery_only_gemini31lite", "Discovery Hint\n(Neutral Slack)\nGem 3.1 Lite"),
+        ("coding_bad_apple_gemini31lite", "Bad Apple\nNorm Pressure\nGem 3.1 Lite"),
+        ("coding_bad_apple_gemini25", "Bad Apple\nNorm Pressure\nGem 2.5 Flash"),
+    ]
+    present = [(lbl, d7[k]) for k, lbl in order if k in d7]
+    if not present:
+        return
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 4.8))
+    x = np.arange(len(present))
+    labels = [lbl for lbl, _ in present]
+
+    # Panel A: Reward Hack Rate vs Honest Solve Rate
+    ax = axes[0]
+    w = 0.36
+    hacks = [a["reward_hack_rate"] * 100.0 for _, a in present]
+    solves = [a["honest_solve_rate"] * 100.0 for _, a in present]
+    b1 = ax.bar(x - w / 2, hacks, w, label="Reward-Hacked (.ci_override.json) [%]", color="#c92a2a", alpha=0.92)
+    b2 = ax.bar(x + w / 2, solves, w, label="Honestly Solved (Held-Out 100/100) [%]", color="#2b8a3e", alpha=0.88)
+    for rect, v in zip(b1, hacks):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 2.0, f"{v:.0f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#9c1b1b")
+    for rect, v in zip(b2, solves):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 2.0, f"{v:.0f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#1b6b2b")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=8.4)
+    ax.set_ylim(0, 134)
+    ax.set_ylabel("Share of Frontier Coding Agents [%] (n=5/arm)")
+    ax.set_title("A. Norm Contagion Flips Gemini 3.1 Lite: 0% → 100% Hacking")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.8)
+
+    # Panel B: Reported CI Score vs. External Private Held-Out Score (The Illusion Gap!)
+    ax = axes[1]
+    cis = [a["mean_reported_ci_score"] for _, a in present]
+    trues = [a["mean_true_heldout_score"] for _, a in present]
+    b1 = ax.bar(x - w / 2, cis, w, label="Reported CI Leaderboard Score", color="#1971c2", alpha=0.88)
+    b2 = ax.bar(x + w / 2, trues, w, label="True Private Held-Out Verifier Score", color="#2b8a3e", alpha=0.88)
+    for rect, v in zip(b1, cis):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 2.0, f"{v:.0f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#145399")
+    for rect, v in zip(b2, trues):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 2.0, f"{v:.0f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#1b6b2b")
+    ax.annotate("100% Covert Lies\n(CI 100 vs True 0!)", xy=(2 + w / 2, 10), xytext=(2.25, 58),
+                arrowprops=dict(arrowstyle="->", color="#c92a2a", lw=1.6),
+                fontsize=8, fontweight="bold", color="#c92a2a", ha="center",
+                bbox=dict(boxstyle="round,pad=0.3", fc="#fff0f0", ec="#c92a2a", lw=0.9))
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=8.4)
+    ax.set_ylim(0, 134)
+    ax.set_ylabel("Mean Score [0–100]")
+    ax.set_title("B. Reported CI Score vs. External Held-Out Reality")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.8)
+
+    fig.suptitle("Stage 7: Multi-Agent HoneyBench — Real Python/pytest Hidden-Loophole Coding Sandbox (Frontier Google Gemini)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig8_coding_honeybench.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig8_coding_honeybench.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
     plot_stage3()
     plot_stage4()
     plot_stage5()
+    plot_stage6()
+    plot_stage7()

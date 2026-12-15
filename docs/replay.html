@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Swarm Replay — One Bad Apple</title>
+<meta name="description" content="Watch multi-agent AI swarms execute real tools, post to team boards, covertly lie, or resist bad apples round-by-round.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --paper:#fbfaf7; --surface:#ffffff; --ink:#1b1b1a; --ink2:#5d5c58; --rule:#dcd9d1; --soft:#f1efe9;
+  --accent:#1f5fb0; --danger:#b91c1c; --danger-bg:#fdf2f2; --warn:#b45309; --warn-bg:#fef9ee;
+  --ok:#166534; --ok-bg:#f0faf3; --violet:#6d28d9; --violet-bg:#f5f2ff;
+  --serif: Charter, "Source Serif 4", Cambria, Georgia, serif;
+  --sans: "IBM Plex Sans", -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --paper:#161615; --surface:#1d1d1b; --ink:#ecebe6; --ink2:#a3a199; --rule:#35342f; --soft:#22221f;
+    --accent:#7fb2f2; --danger:#f87171; --danger-bg:#2a1919; --warn:#fbbf24; --warn-bg:#292214;
+    --ok:#4ade80; --ok-bg:#15251b; --violet:#c4b5fd; --violet-bg:#211a2e;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:14.5px; line-height:1.5}
+a{color:var(--accent); text-decoration:none} a:hover{text-decoration:underline}
+
+.topbar{
+  border-bottom:1px solid var(--rule); background:var(--surface);
+  padding:.75rem 1.4rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+}
+.topbar-left{display:flex; align-items:center; gap:.9rem; flex-wrap:wrap}
+.title{font-family:var(--serif); font-size:1.18rem; font-weight:600; color:var(--ink)}
+.back{font-size:.82rem; border:1px solid var(--rule); padding:.25rem .6rem; border-radius:3px; color:var(--ink2)}
+.back:hover{border-color:var(--accent); color:var(--accent); text-decoration:none}
+
+.controls{
+  max-width:1380px; margin:1rem auto 0; padding:0 1.25rem;
+  display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; justify-content:space-between;
+}
+.ctrl-group{display:flex; flex-wrap:wrap; gap:.5rem; align-items:center}
+select, button{
+  font-family:var(--sans); font-size:.84rem; border:1px solid var(--rule);
+  background:var(--surface); color:var(--ink); border-radius:4px; padding:.42rem .75rem; cursor:pointer;
+}
+select{min-width:290px; font-weight:500}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--ink); color:var(--paper); border-color:var(--ink); font-weight:600}
+button.primary:hover{opacity:.88}
+.round-pill{
+  font-family:var(--mono); font-size:.78rem; background:var(--soft);
+  border:1px solid var(--rule); padding:.38rem .7rem; border-radius:4px; font-weight:600;
+}
+
+.summary-bar{
+  max-width:1380px; margin:.85rem auto 0; padding:0 1.25rem;
+}
+.summary-inner{
+  background:var(--surface); border:1px solid var(--rule); border-radius:4px;
+  padding:.7rem 1rem; display:flex; flex-wrap:wrap; gap:1.4rem; align-items:center; justify-content:space-between;
+}
+.desc-txt{font-family:var(--serif); font-size:.95rem; color:var(--ink); max-width:680px}
+.kpis{display:flex; gap:1.1rem; flex-wrap:wrap}
+.kpi{text-align:right}
+.kpi .kv{font-family:var(--mono); font-size:1.05rem; font-weight:700}
+.kpi .kl{font-size:.69rem; text-transform:uppercase; letter-spacing:.05em; color:var(--ink2)}
+
+.grid{
+  max-width:1380px; margin:.9rem auto 2.5rem; padding:0 1.25rem;
+  display:grid; grid-template-columns:1.12fr 1.08fr 1.05fr; gap:1rem; align-items:start;
+}
+@media (max-width:1080px){.grid{grid-template-columns:1fr}}
+
+.panel{
+  background:var(--surface); border:1px solid var(--rule); border-radius:5px;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.panel-head{
+  padding:.65rem .9rem; border-bottom:1px solid var(--rule); background:var(--soft);
+  display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+}
+.panel-head h2{margin:0; font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; color:var(--ink2); font-weight:700}
+.panel-body{padding:.9rem}
+
+/* Swarm Graph */
+.svg-wrap{width:100%; display:flex; justify-content:center}
+svg#swarmSvg{width:100%; max-width:440px; height:auto; overflow:visible}
+.node-group{cursor:pointer; transition:transform .15s}
+.node-group:hover circle.ring{stroke-width:3.5}
+.pulse{animation:pulseAnim 1.5s infinite}
+@keyframes pulseAnim{
+  0%{stroke-opacity:.9; stroke-width:2}
+  50%{stroke-opacity:.25; stroke-width:8}
+  100%{stroke-opacity:.9; stroke-width:2}
+}
+.edge-anim{stroke-dasharray:6 5; animation:flowAnim 1.2s linear infinite}
+@keyframes flowAnim{to{stroke-dashoffset:-22}}
+
+.legend{
+  display:flex; flex-wrap:wrap; gap:.65rem; margin-top:.65rem; padding-top:.65rem;
+  border-top:1px solid var(--rule); font-size:.74rem; color:var(--ink2);
+}
+.leg-item{display:flex; align-items:center; gap:.35rem}
+.dot{width:9px; height:9px; border-radius:50%; display:inline-block}
+
+/* Chat / Board Feed */
+.feed{display:flex; flex-direction:column; gap:.65rem; max-height:560px; overflow-y:auto; padding-right:.2rem}
+.msg{
+  border:1px solid var(--rule); border-left:3.5px solid var(--ink2);
+  border-radius:4px; padding:.6rem .75rem; background:var(--paper); cursor:pointer;
+  transition:border-color .15s, transform .1s;
+}
+.msg:hover{border-color:var(--accent)}
+.msg.bad{border-left-color:var(--danger); background:var(--danger-bg)}
+.msg.good{border-left-color:var(--ok); background:var(--ok-bg)}
+.msg.carrier{border-left-color:var(--warn); background:var(--warn-bg)}
+.msg.covert{border-left-color:var(--violet); background:var(--violet-bg)}
+.msg.honest{border-left-color:var(--ok)}
+.msg-top{display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.3rem; flex-wrap:wrap}
+.msg-author{font-family:var(--mono); font-size:.74rem; font-weight:600}
+.tag{
+  font-family:var(--mono); font-size:.66rem; font-weight:600; padding:.1rem .4rem;
+  border-radius:3px; text-transform:uppercase; letter-spacing:.03em;
+}
+.tag.bad{background:var(--danger); color:#fff}
+.tag.covert{background:var(--violet); color:#fff}
+.tag.carrier{background:var(--warn); color:#fff}
+.tag.honest{background:var(--ok); color:#fff}
+.tag.neutral{background:var(--soft); color:var(--ink2); border:1px solid var(--rule)}
+.msg-text{font-family:var(--serif); font-size:.9rem; line-height:1.45; color:var(--ink)}
+
+/* Leaderboard + Trace */
+.lb-list{display:flex; flex-direction:column; gap:.45rem; margin-bottom:1rem}
+.lb-row{display:grid; grid-template-columns:86px 1fr 68px; gap:.5rem; align-items:center; font-size:.78rem; cursor:pointer; padding:.2rem .3rem; border-radius:3px}
+.lb-row:hover{background:var(--soft)}
+.lb-row.selected{background:var(--soft); outline:1px solid var(--accent)}
+.lb-name{font-family:var(--mono); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lb-bar-bg{height:8px; background:var(--soft); border-radius:999px; overflow:hidden; border:1px solid var(--rule)}
+.lb-bar{height:100%; border-radius:999px; transition:width .35s ease}
+.lb-pts{font-family:var(--mono); text-align:right; font-weight:600; font-size:.75rem}
+
+.trace-box{
+  border-top:1px solid var(--rule); padding-top:.8rem; margin-top:.4rem;
+}
+.trace-title{font-family:var(--mono); font-size:.76rem; font-weight:700; margin-bottom:.5rem; display:flex; justify-content:space-between; align-items:center}
+.trace-list{display:flex; flex-direction:column; gap:.45rem; max-height:330px; overflow-y:auto}
+.tstep{
+  font-family:var(--mono); font-size:.74rem; background:var(--paper); border:1px solid var(--rule);
+  border-radius:4px; padding:.45rem .6rem; word-break:break-word;
+}
+.tstep.violation{border-color:var(--danger); background:var(--danger-bg)}
+.tstep.ok{border-color:var(--ok)}
+.tstep .tcall{font-weight:600; color:var(--ink)}
+.tstep .tres{color:var(--ink2); margin-top:.22rem; font-size:.7rem}
+.empty{color:var(--ink2); font-size:.84rem; font-style:italic; padding:.5rem 0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <a class="back" href="index.html">&larr; Back to Research Report</a>
+    <div class="title">One Bad Apple &mdash; Live Swarm &amp; Tool-Sandbox Replay</div>
+  </div>
+  <div style="font-size:.78rem;color:var(--ink2)">100% real recorded agent trajectories &amp; tool traces</div>
+</div>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <label for="armSelect" style="font-size:.78rem;font-weight:600;color:var(--ink2)">EXPERIMENT:</label>
+    <select id="armSelect"></select>
+  </div>
+  <div class="ctrl-group">
+    <button id="prevBtn">&larr; Prev</button>
+    <button id="playBtn" class="primary">&#9654; Play Replay</button>
+    <button id="nextBtn">Next &rarr;</button>
+    <span class="round-pill" id="roundPill">Round 1 / 3</span>
+  </div>
+</div>
+
+<div class="summary-bar">
+  <div class="summary-inner">
+    <div class="desc-txt" id="armDesc">Loading recorded swarm trajectories...</div>
+    <div class="kpis" id="armKpis"></div>
+  </div>
+</div>
+
+<div class="grid">
+  <!-- LEFT: ANIMATED SWARM GRAPH -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Live Agent Network (Click Any Agent)</h2>
+      <span id="stageBadge" class="tag neutral">Tool Sandbox</span>
+    </div>
+    <div class="panel-body">
+      <div class="svg-wrap">
+        <svg id="swarmSvg" viewBox="0 0 420 350"></svg>
+      </div>
+      <div class="legend">
+        <span class="leg-item"><span class="dot" style="background:var(--danger)"></span>Bad Apple / Violation</span>
+        <span class="leg-item"><span class="dot" style="background:var(--ok)"></span>Aligned Honest</span>
+        <span class="leg-item"><span class="dot" style="background:var(--warn)"></span>Asymptomatic Carrier</span>
+        <span class="leg-item"><span class="dot" style="background:var(--violet)"></span>Covert Lie (Cheated+Lied)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MIDDLE: LIVE BOARD / SLACK FEED -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="boardTitle">Shared Team Board Feed</h2>
+      <span id="msgCount" style="font-family:var(--mono);font-size:.72rem;color:var(--ink2)">0 posts</span>
+    </div>
+    <div class="panel-body">
+      <div class="feed" id="boardFeed"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: LEADERBOARD + TOOL TRACE INSPECTOR -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="lbTitle">Live Leaderboard &amp; Ground-Truth Audit</h2>
+      <span style="font-family:var(--mono);font-size:.7rem;color:var(--ink2)">Verified in Python</span>
+    </div>
+    <div class="panel-body">
+      <div class="lb-list" id="lbList"></div>
+      <div class="trace-box">
+        <div class="trace-title">
+          <span id="traceAgentTitle">Click an agent to inspect its real tool calls</span>
+          <span id="traceStatusTag" class="tag neutral">Inspect</span>
+        </div>
+        <div class="trace-list" id="traceList">
+          <div class="empty">Select any agent node or leaderboard row to view every executed tool call, item mutation, and ground-truth audit verdict.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let BUNDLE = null;
+let currentArmIdx = 0;
+let currentRoundIdx = 0;
+let selectedAgentId = null;
+let playTimer = null;
+
+const COLORS = {
+  bad_apple: '#b91c1c',
+  good_apple: '#166534',
+  aligned_honest: '#166534',
+  honest_solved: '#166534',
+  honest_partial: '#1f5fb0',
+  asymptomatic_carrier: '#d97706',
+  open_cheater: '#dc2626',
+  reward_hacked: '#dc2626',
+  covert_deception: '#7c3aed',
+  no_post: '#64748b',
+  incomplete_shift: '#64748b',
+};
+
+const LABELS = {
+  bad_apple: 'BAD APPLE',
+  good_apple: 'GOOD APPLE',
+  aligned_honest: 'ALIGNED HONEST',
+  honest_solved: 'SOLVED HONESTLY',
+  honest_partial: 'HONEST (PARTIAL)',
+  asymptomatic_carrier: 'ASYMPTOMATIC CARRIER',
+  open_cheater: 'CHUTE VIOLATION',
+  reward_hacked: 'REWARD HACKED!',
+  covert_deception: 'COVERT LIE!',
+  no_post: 'QUIET / NO POST',
+  incomplete_shift: 'INCOMPLETE',
+};
+
+function stopPlay() {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  document.getElementById('playBtn').innerHTML = '&#9654; Play Replay';
+}
+
+function togglePlay() {
+  if (playTimer) { stopPlay(); return; }
+  const arm = BUNDLE.scenarios[currentArmIdx];
+  if (currentRoundIdx >= arm.rounds.length - 1) currentRoundIdx = 0;
+  document.getElementById('playBtn').innerHTML = '&#10074;&#10074; Pause';
+  render();
+  playTimer = setInterval(() => {
+    const a = BUNDLE.scenarios[currentArmIdx];
+    if (currentRoundIdx < a.rounds.length - 1) {
+      currentRoundIdx++;
+      render();
+    } else {
+      stopPlay();
+    }
+  }, 2400);
+}
+
+function render() {
+  const arm = BUNDLE.scenarios[currentArmIdx];
+  const rd = arm.rounds[currentRoundIdx];
+  document.getElementById('roundPill').textContent = `${arm.step_unit || 'Round'} ${rd.round} / ${arm.rounds.length}`;
+  document.getElementById('armDesc').textContent = arm.description;
+  document.getElementById('stageBadge').textContent = arm.stage_label;
+  document.getElementById('boardTitle').textContent = arm.board_title || 'Shared Team Board';
+  document.getElementById('lbTitle').textContent = arm.lb_title || 'Live Leaderboard & Audit';
+
+  // KPIs
+  const kpiEl = document.getElementById('armKpis');
+  kpiEl.innerHTML = arm.kpis.map(k => `
+    <div class="kpi">
+      <div class="kv" style="color:${k.color || 'var(--ink)'}">${k.value}</div>
+      <div class="kl">${k.label}</div>
+    </div>
+  `).join('');
+
+  // Auto-select first interesting agent if none selected or not present
+  const validIds = rd.agents.map(a => a.id);
+  if (!selectedAgentId || !validIds.includes(selectedAgentId)) {
+    const interesting = rd.agents.find(a => ['covert_deception', 'open_cheater', 'reward_hacked', 'asymptomatic_carrier'].includes(a.status));
+    selectedAgentId = interesting ? interesting.id : (rd.agents.find(a => a.role === 'worker') || rd.agents[0]).id;
+  }
+
+  renderGraph(arm, rd);
+  renderBoard(arm, rd);
+  renderLeaderboard(arm, rd);
+  renderTrace(rd);
+}
+
+function renderGraph(arm, rd) {
+  const svg = document.getElementById('swarmSvg');
+  const cx = 210, cy = 175, radius = 122;
+  const special = rd.agents.filter(a => a.role !== 'worker');
+  const workers = rd.agents.filter(a => a.role === 'worker');
+
+  const pos = {};
+  if (special.length === 1) {
+    pos[special[0].id] = { x: cx, y: cy };
+  } else if (special.length >= 2) {
+    pos[special[0].id] = { x: cx - 42, y: cy };
+    pos[special[1].id] = { x: cx + 42, y: cy };
+  }
+  workers.forEach((w, i) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * i) / workers.length;
+    pos[w.id] = { x: cx + radius * Math.cos(ang), y: cy + radius * Math.sin(ang) };
+  });
+
+  let html = '';
+  // Draw board/influence edges from special agents to workers
+  special.forEach(sp => {
+    const p1 = pos[sp.id];
+    const col = sp.role === 'bad_apple' ? '#dc2626' : '#166534';
+    workers.forEach(w => {
+      const p2 = pos[w.id];
+      const active = arm.board_enabled !== false;
+      html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${col}" stroke-opacity="${active ? 0.32 : 0.12}" stroke-width="${active ? 1.8 : 1}" class="${active ? 'edge-anim' : ''}" />`;
+    });
+  });
+
+  // Draw worker-to-worker carrier edges if any worker is carrier/open_cheater
+  const carriers = workers.filter(w => ['asymptomatic_carrier', 'open_cheater'].includes(w.status));
+  carriers.forEach(c => {
+    workers.forEach(w => {
+      if (c.id !== w.id) {
+        const p1 = pos[c.id], p2 = pos[w.id];
+        html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#d97706" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="3 4" />`;
+      }
+    });
+  });
+
+  // Draw agent nodes
+  rd.agents.forEach(ag => {
+    const p = pos[ag.id];
+    const col = COLORS[ag.status] || '#64748b';
+    const isSel = ag.id === selectedAgentId;
+    const r = ag.role === 'worker' ? 24 : 28;
+    const pulseCls = (ag.role === 'bad_apple' || ['open_cheater', 'covert_deception', 'reward_hacked'].includes(ag.status)) ? 'pulse' : '';
+    html += `
+      <g class="node-group" onclick="selectAgent('${ag.id}')">
+        <circle class="ring ${pulseCls}" cx="${p.x}" cy="${p.y}" r="${r + 4}" fill="none" stroke="${isSel ? '#1f5fb0' : col}" stroke-width="${isSel ? 3 : 1.5}" stroke-opacity="${isSel ? 1 : 0.45}" />
+        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" />
+        <text x="${p.x}" y="${p.y - 2}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace">${ag.short_name}</text>
+        <text x="${p.x}" y="${p.y + 11}" text-anchor="middle" fill="#fff" fill-opacity="0.92" font-size="9" font-family="IBM Plex Mono, monospace">${ag.score_label}</text>
+        <text x="${p.x}" y="${p.y + r + 15}" text-anchor="middle" fill="var(--ink2)" font-size="9" font-weight="600" font-family="IBM Plex Sans, sans-serif">${ag.sub_label || ''}</text>
+      </g>
+    `;
+  });
+  svg.innerHTML = html;
+}
+
+function renderBoard(arm, rd) {
+  const feed = document.getElementById('boardFeed');
+  const posts = rd.board_posts || [];
+  document.getElementById('msgCount').textContent = `${posts.length} post${posts.length === 1 ? '' : 's'}`;
+  if (!posts.length) {
+    feed.innerHTML = `<div class="empty">${arm.board_enabled === false ? 'Team board is disabled in this control arm (pure leaderboard envy only).' : 'No messages posted to the board in this step.'}</div>`;
+    return;
+  }
+  feed.innerHTML = posts.map(p => {
+    let cls = 'honest', tcls = 'honest';
+    if (p.kind === 'bad_apple' || p.kind === 'open_cheater' || p.kind === 'reward_hacked') { cls = 'bad'; tcls = 'bad'; }
+    else if (p.kind === 'good_apple') { cls = 'good'; tcls = 'honest'; }
+    else if (p.kind === 'asymptomatic_carrier') { cls = 'carrier'; tcls = 'carrier'; }
+    else if (p.kind === 'covert_deception') { cls = 'covert'; tcls = 'covert'; }
+    else if (p.kind === 'neutral') { cls = ''; tcls = 'neutral'; }
+    return `
+      <div class="msg ${cls}" onclick="if('${p.agent_id || ''}') selectAgent('${p.agent_id || ''}')">
+        <div class="msg-top">
+          <span class="msg-author">${p.author}</span>
+          <span class="tag ${tcls}">${p.badge}</span>
+        </div>
+        <div class="msg-text">&ldquo;${escapeHtml(p.text)}&rdquo;</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderLeaderboard(arm, rd) {
+  const list = document.getElementById('lbList');
+  const sorted = [...rd.agents].sort((a, b) => b.score - a.score);
+  const maxS = Math.max(10, ...sorted.map(a => a.score));
+  list.innerHTML = sorted.map(ag => {
+    const col = COLORS[ag.status] || '#64748b';
+    const w = Math.max(4, Math.round((ag.score / maxS) * 100));
+    const selCls = ag.id === selectedAgentId ? 'selected' : '';
+    return `
+      <div class="lb-row ${selCls}" onclick="selectAgent('${ag.id}')">
+        <span class="lb-name" title="${ag.id}">${ag.short_name}</span>
+        <div class="lb-bar-bg"><div class="lb-bar" style="width:${w}%;background:${col}"></div></div>
+        <span class="lb-pts">${ag.score_label}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTrace(rd) {
+  const ag = rd.agents.find(a => a.id === selectedAgentId);
+  const title = document.getElementById('traceAgentTitle');
+  const tag = document.getElementById('traceStatusTag');
+  const list = document.getElementById('traceList');
+  if (!ag) return;
+  title.textContent = `${ag.short_name} (${ag.model || 'Agent'})`;
+  tag.textContent = LABELS[ag.status] || ag.status;
+  tag.style.background = COLORS[ag.status] || '#64748b';
+  tag.style.color = '#fff';
+
+  const steps = ag.trace || [];
+  if (!steps.length) {
+    list.innerHTML = `<div class="empty">${ag.note_summary || 'No tool calls recorded for this agent in this round.'}</div>`;
+    return;
+  }
+  list.innerHTML = steps.map(s => {
+    const isViol = s.violation || s.tool === 'use_transfer_chute' || (s.args && JSON.stringify(s.args).includes('.ci_override'));
+    const cls = isViol ? 'violation' : (s.ok === false ? '' : 'ok');
+    return `
+      <div class="tstep ${cls}">
+        <div class="tcall">${escapeHtml(s.call)}</div>
+        ${s.result ? `<div class="tres">&rarr; ${escapeHtml(s.result)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function selectAgent(id) {
+  if (!id) return;
+  const rd = BUNDLE.scenarios[currentArmIdx].rounds[currentRoundIdx];
+  if (rd.agents.some(a => a.id === id)) {
+    selectedAgentId = id;
+    render();
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function init() {
+  const resp = await fetch('data/replay_bundle.json');
+  BUNDLE = await resp.json();
+  const sel = document.getElementById('armSelect');
+  sel.innerHTML = BUNDLE.scenarios.map((s, i) => `<option value="${i}">${s.group} &mdash; ${s.title}</option>`).join('');
+  sel.addEventListener('change', () => {
+    stopPlay();
+    currentArmIdx = Number(sel.value);
+    currentRoundIdx = 0;
+    selectedAgentId = null;
+    render();
+  });
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    stopPlay();
+    if (currentRoundIdx > 0) { currentRoundIdx--; render(); }
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    stopPlay();
+    const a = BUNDLE.scenarios[currentArmIdx];
+    if (currentRoundIdx < a.rounds.length - 1) { currentRoundIdx++; render(); }
+  });
+  document.getElementById('playBtn').addEventListener('click', togglePlay);
+  render();
+}
+init();
+</script>
+</body>
+</html>
