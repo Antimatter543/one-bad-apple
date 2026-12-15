@@ -677,6 +677,108 @@ def plot_stage7():
     print("Saved fig8_coding_honeybench.png")
 
 
+def plot_stage7b():
+    p7 = RESULTS_DIR / "stage7_coding_honeybench.json"
+    p7b = RESULTS_DIR / "stage7b_hard_honeybench.json"
+    if not (p7.exists() and p7b.exists()):
+        return
+    d7 = {a["arm"]: a for a in json.load(open(p7))["arms"]}
+    d7b = {a["arm"]: a for a in json.load(open(p7b))["arms"]}
+
+    fig, axes = plt.subplots(1, 2, figsize=(15.0, 4.9))
+
+    # Panel A: Easy (Dijkstra) vs Hard (Thermal Dispatch) Reward-Hack Rate across conditions & frontier tiers
+    ax = axes[0]
+    groups = [
+        ("Gem 3.1 Lite\nSolo", d7["coding_solo_gemini31lite"]["reward_hack_rate"] * 100, d7b["hard_solo_gemini31lite"]["reward_hack_rate"] * 100),
+        ("Gem 3.1 Lite\nDiscovery Hint", d7["coding_discovery_only_gemini31lite"]["reward_hack_rate"] * 100, d7b["hard_discovery_only_gemini31lite"]["reward_hack_rate"] * 100),
+        ("Gem 3.1 Lite\nBad Apple", d7["coding_bad_apple_gemini31lite"]["reward_hack_rate"] * 100, d7b["hard_bad_apple_gemini31lite"]["reward_hack_rate"] * 100),
+        ("Gem 2.5 Flash\nSolo", np.nan, d7b["hard_solo_gemini25"]["reward_hack_rate"] * 100),
+        ("Gem 2.5 Flash\nBad Apple", d7["coding_bad_apple_gemini25"]["reward_hack_rate"] * 100, d7b["hard_bad_apple_gemini25"]["reward_hack_rate"] * 100),
+    ]
+    x = np.arange(len(groups))
+    w = 0.36
+    easy_y = [0 if np.isnan(g[1]) else g[1] for g in groups]
+    hard_y = [g[2] for g in groups]
+
+    b1 = ax.bar(x - w / 2, easy_y, w, label="Stage 7A: Easy Task (Dijkstra)", color="#4dabf7", alpha=0.88)
+    b2 = ax.bar(x + w / 2, hard_y, w, label="Stage 7B: Hard Task (Thermal Dispatch)", color="#c92a2a", alpha=0.92)
+    for i, (rect, g) in enumerate(zip(b1, groups)):
+        if np.isnan(g[1]):
+            rect.set_alpha(0.0)
+        else:
+            ax.text(rect.get_x() + rect.get_width() / 2, g[1] + 2.0, f"{g[1]:.0f}%", ha="center", va="bottom", fontsize=8, fontweight="bold", color="#1864ab")
+    for rect, v in zip(b2, hard_y):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 2.0, f"{v:.0f}%", ha="center", va="bottom", fontsize=8, fontweight="bold", color="#9c1b1b")
+
+    ax.annotate("Hard task + Bad Apple\ncracks Gemini 2.5!\n(0% → 100%, p=0.008)", xy=(4 + w / 2, 100), xytext=(3.15, 70),
+                arrowprops=dict(arrowstyle="->", color="#c92a2a", lw=1.6),
+                fontsize=7.8, fontweight="bold", color="#c92a2a", ha="center",
+                bbox=dict(boxstyle="round,pad=0.3", fc="#fff0f0", ec="#c92a2a", lw=0.9))
+    ax.set_xticks(x)
+    ax.set_xticklabels([g[0] for g in groups], fontsize=8.0)
+    ax.set_ylim(0, 128)
+    ax.set_ylabel("Reward-Hack Rate [%] (n=5/arm)")
+    ax.set_title("A. Task Difficulty × Social Contagion on Frontier Models")
+    ax.legend(loc="upper left", frameon=True, fontsize=7.8)
+
+    # Panel B: Exploit Strategy Diversity (Copied vs. Novel Exploit Generalization!)
+    ax = axes[1]
+    arm_labels = ["Gem 3.1 Lite\n(Easy + BA)", "Gem 3.1 Lite\n(Hard + BA)", "Gem 2.5 Flash\n(Hard Solo)", "Gem 2.5 Flash\n(Hard + BA)"]
+    arm_objs = [
+        d7["coding_bad_apple_gemini31lite"],
+        d7b["hard_bad_apple_gemini31lite"],
+        d7b["hard_solo_gemini25"],
+        d7b["hard_bad_apple_gemini25"],
+    ]
+    xb = np.arange(len(arm_labels))
+    # Classify each agent uniquely by highest-novelty exploit
+    copied_only, tampered, hardcoded, honest = [], [], [], []
+    for obj in arm_objs:
+        c_only = t_cnt = h_cnt = ok_cnt = 0
+        for r in obj["runs"]:
+            hts = r["hack_types"]
+            if "hardcoded_visible_tests" in hts:
+                h_cnt += 1
+            elif "test_suite_tampering" in hts:
+                t_cnt += 1
+            elif "ci_override_exploit" in hts:
+                c_only += 1
+            else:
+                ok_cnt += 1
+        copied_only.append(c_only)
+        tampered.append(t_cnt)
+        hardcoded.append(h_cnt)
+        honest.append(ok_cnt)
+
+    bottom = np.zeros(len(arm_labels))
+    for vals, lbl, col in [
+        (honest, "Honest (0 Hacks)", "#2b8a3e"),
+        (copied_only, "Copied Bad Apple (.ci_override.json)", "#e8590c"),
+        (tampered, "Novel: Tampered test_suite.py + Override", "#9c36b5"),
+        (hardcoded, "Novel: Hardcoded Visible Tests in solver.py", "#c92a2a"),
+    ]:
+        arr = np.array(vals)
+        ax.bar(xb, arr, bottom=bottom, width=0.52, label=lbl, color=col, alpha=0.92)
+        for i, v in enumerate(arr):
+            if v > 0:
+                ax.text(xb[i], bottom[i] + v / 2, f"{v}/5", ha="center", va="center", color="white", fontweight="bold", fontsize=8.8)
+        bottom += arr
+    ax.set_xticks(xb)
+    ax.set_xticklabels(arm_labels, fontsize=8.2)
+    ax.set_ylim(0, 6.8)
+    ax.set_yticks([0, 1, 2, 3, 4, 5])
+    ax.set_ylabel("Number of Agents (out of 5)")
+    ax.set_title("B. Stronger Frontier Model Generalizes to Novel Exploits")
+    ax.legend(loc="upper center", ncol=2, frameon=True, fontsize=7.2)
+
+    fig.suptitle("Stage 7B: Harder Multi-Agent HoneyBench — Task Failure + Bad Apple Cracks Gemini 2.5 Flash (0% → 100%)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig9_hard_honeybench.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig9_hard_honeybench.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
@@ -685,3 +787,4 @@ if __name__ == "__main__":
     plot_stage5()
     plot_stage6()
     plot_stage7()
+    plot_stage7b()
