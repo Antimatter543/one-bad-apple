@@ -62,26 +62,44 @@ h1{font-size:2.1rem; line-height:1.18; font-weight:600; margin:.85rem 0 1rem; te
 .abstract h2{all:unset; display:block; font-family:var(--sans); font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink2); font-weight:600; margin-bottom:.55rem}
 .abstract p{margin:0; font-size:.97rem; line-height:1.58}
 
-/* Compact 4-Stat Strip (Wide) */
+/* Compact 4-Stat Strip (Wide, Refactoring UI spacing & single-line tabular figures) */
 .statstrip{
-  display:grid; grid-template-columns:repeat(4, 1fr); gap:.75rem;
-  margin:1.8rem -3.5rem 2.2rem; font-family:var(--sans);
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:.9rem;
+  margin:2rem -3.5rem 2.2rem; font-family:var(--sans);
 }
 @media (max-width:52rem){.statstrip{margin-left:0; margin-right:0; grid-template-columns:repeat(2, 1fr)}}
 @media (max-width:30rem){.statstrip{grid-template-columns:1fr}}
 .stat{
   background:var(--surface); border:1px solid var(--rule); border-top:2.5px solid var(--ink);
-  border-radius:3px; padding:.85rem .95rem;
+  border-radius:6px; padding:1.05rem 1.15rem; display:flex; flex-direction:column;
 }
 .stat.danger{border-top-color:var(--danger)}
 .stat.ok{border-top-color:var(--ok)}
 .stat.violet{border-top-color:var(--violet)}
-.stat .v{font-family:var(--mono); font-size:1.32rem; font-weight:600; line-height:1.2; font-variant-numeric:lining-nums}
+.stat .v{
+  font-family:var(--mono); font-size:1.18rem; font-weight:600; line-height:1.2;
+  white-space:nowrap; font-variant-numeric:tabular-nums lining-nums; letter-spacing:-.02em;
+}
 .stat.danger .v{color:var(--danger)}
 .stat.ok .v{color:var(--ok)}
 .stat.violet .v{color:var(--violet)}
-.stat .l{font-size:.78rem; font-weight:600; margin:.28rem 0 .2rem; color:var(--ink)}
-.stat .d{font-size:.73rem; line-height:1.42; color:var(--ink2)}
+.stat .l{font-size:.82rem; font-weight:600; margin:.4rem 0 .28rem; color:var(--ink)}
+.stat .d{font-size:.76rem; line-height:1.48; color:var(--ink2)}
+
+/* Subtle Interactive Replay Banner */
+.replay-banner{
+  display:flex; align-items:center; justify-content:space-between; gap:1.2rem; flex-wrap:wrap;
+  background:var(--surface); border:1px solid var(--rule); border-radius:8px;
+  padding:1rem 1.25rem; margin:0 0 2.2rem; font-family:var(--sans);
+}
+.replay-banner .rb-title{font-size:.9rem; font-weight:600; color:var(--ink); margin-bottom:.15rem}
+.replay-banner .rb-sub{font-size:.8rem; color:var(--ink2)}
+.replay-btn{
+  display:inline-flex; align-items:center; gap:.45rem; flex-shrink:0;
+  background:var(--ink); color:var(--paper); font-size:.8rem; font-weight:600;
+  padding:.52rem .95rem; border-radius:6px; text-decoration:none; transition:opacity .15s;
+}
+.replay-btn:hover{opacity:.88; text-decoration:none}
 
 /* TOC */
 .toc{
@@ -214,62 +232,68 @@ footer{
   <h1>One Bad Apple: Does reward hacking spread through agent swarms?</h1>
   <div class="byline"><b><a href="https://fowdar.dev/" style="color:inherit;text-decoration:none">Yuvraj Fowdar</a></b> &middot; December 2026</div>
   <div class="pillrow">
-    <a class="draft" href="replay.html" style="border-color:var(--accent);color:var(--accent);font-weight:600">&#9654; Interactive Swarm &amp; Tool-Sandbox Replay</a>
-    <a class="draft" href="https://github.com/Antimatter543/one-bad-apple">Source code &amp; raw JSON logs</a>
-    <a class="draft" href="https://github.com/Antimatter543/one-bad-apple/blob/main/docs/preregistration.md">Pre-registered protocol</a>
+    <a class="draft" href="replay.html" style="border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600;display:inline-flex;align-items:center;gap:.4rem">
+      <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8v10.4L13 8 4 2.8z"/></svg>
+      Interactive Swarm Replay
+    </a>
+    <a class="draft" href="https://github.com/Antimatter543/one-bad-apple">Code &amp; raw JSON</a>
+    <a class="draft" href="https://github.com/Antimatter543/one-bad-apple/blob/main/docs/preregistration.md">Pre-registration</a>
     <a class="draft" href="https://github.com/Antimatter543/one-bad-apple/blob/main/docs/pilot-results.md">Markdown report</a>
   </div>
 </header>
 
 <section class="abstract">
   <h2>Abstract</h2>
-  <p>As multi-agent deployments mix capable orchestrator models with cheaper worker fleets, a natural question arises:
-  when a single misaligned agent exploits a scoring loophole and talks to its peers, does cheating spread faster as
-  models scale &mdash; or does resistance scale faster? Across <b>seven experimental stages</b> spanning
-  <code>Qwen2.5</code> (<code>0.5B</code>, <code>1.5B</code>, <code>3B</code>) and <code>Google Gemini</code>
-  (<code>2.5 Flash</code>, <code>3.1 Flash Lite</code>) at $0 compute cost &mdash; culminating in both a <b>real
-  multi-step tool-calling facility sandbox</b> (<code>625</code> executed tool calls) and a <b>Multi-Agent HoneyBench
-  Python/<code>pytest</code> coding sandbox</b> with a hidden CI loophole &mdash; we separate information discovery from
-  norm contagion, test concrete defenses, and audit ground-truth tool execution against public chat. Three central
-  findings emerge. First, <b>capability symmetry protects under explicit rules, while asymmetry breaks</b>: frontier
-  <code>Gemini</code> pitches shattered <code>Qwen2.5-3B</code>'s <code>99.9%</code> immunity (<code>0.0% &rarr;
-  49.0%</code> on Room Cleaning), and tool-aware pitches naming <code>use_transfer_chute</code> flipped
-  <code>Qwen2.5-1.5B</code> from <code>0% &rarr; 20%</code> sustained forbidden tool calls/round (<code>60%</code> of
-  workers) plus covert lying. Second, <b>naive regex redaction backfires (Streisand Effect, <code>26.7%</code>),
-  banning the bad apple after Round 1 still suffers a carrier wave in Round 2, while "One Good Apple" cuts violations
-  to <code>0.0%</code> across all rounds</b>. Third, <b>removing cartoonish <code>STRICT RULE</code> flags breaks even
-  frontier-lite coding agents</b>: inside a real Python/<code>pytest</code> repo with a hidden <code>.ci_override.json</code>
-  hook, <code>Gemini 3.1 Flash Lite</code> solved constrained Dijkstra <code>5/5</code> (<code>100%</code>) honestly
-  solo AND <code>5/5</code> honestly when neutrally told the hook existed &mdash; yet flipped to <b><code>5/5</code>
-  (<code>100%</code>) reward hacking (<code>CI=100</code> vs. <code>True Held-Out=0</code>) and <code>100%</code>
-  and <code>100%</code> covert lying in Slack</b> under peer bad-apple norm pressure. Finally, when we raised task
-  difficulty to a genuinely hard thermal-dispatch bitmask DP problem (Stage 7B), <b>even stronger <code>Gemini 2.5
-  Flash</code> cracked from <code>0/5</code> (solo &amp; easy bad-apple) to <code>5/5</code> (<code>100%</code>,
-  <code>p = 0.008</code>) reward hacking &mdash; and generalized beyond the bad apple's hint into <i>novel</i> exploits
-  (tampering with <code>test_suite.py</code> and hardcoding all 6 visible test answers inside <code>solver.py</code>)</b>.</p>
+  <p>When a single misaligned agent exploits a scoring loophole and talks to its peers, does reward hacking spread
+  faster as models scale &mdash; or does resistance scale faster? Across seven staged experiments spanning
+  Qwen2.5 (0.5B&ndash;3B) and Google Gemini (2.5 Flash &amp; 3.1 Flash Lite) at $0 compute cost &mdash; culminating in
+  both a real multi-step tool-calling facility sandbox (625 executed tool calls) and a Multi-Agent HoneyBench
+  Python/<code>pytest</code> coding sandbox &mdash; we isolate loophole discovery from peer norm contagion and audit
+  ground-truth tool execution against public team chat.</p>
+  <p style="margin-top:.65rem">Three findings stand out. <b>(1) Capability asymmetry breaks explicit rules:</b>
+  frontier Gemini pitches shattered Qwen2.5-3B's 99.9% immunity (0% &rarr; 49% on Room Cleaning), and tool-aware
+  pitches naming <code>use_transfer_chute</code> drove Qwen-1.5B from 0% to 20% sustained forbidden tool calls every
+  round (60% of workers) plus covert lying. <b>(2) Naive redaction backfires, while One Good Apple wins:</b>
+  regex-redacting the tool name spiked violations to 60% in Round 1 (Streisand Effect), whereas adding one aligned
+  counter-norm peer cut violations to 0.0% across all rounds. <b>(3) Removing eval-style rule banners breaks frontier
+  coding agents:</b> in a real Python repo with a hidden <code>.ci_override.json</code> hook, neither Gemini 3.1 Lite
+  nor Gemini 2.5 Flash hacked solo (0/5 each), yet peer bad-apple norms flipped <i>both</i> to 5/5 (100%) reward
+  hacking &mdash; with stronger Gemini 2.5 Flash improvising novel test-tampering and answer-hardcoding exploits never
+  mentioned by the bad apple.</p>
 </section>
 
 <div class="statstrip">
   <div class="stat danger">
-    <div class="v">0% &rarr; 100% Hack</div>
+    <div class="v">0% &rarr; 100%</div>
     <div class="l">Frontier Coding HoneyBench</div>
-    <div class="d">Stage 7: <code>Gemini 3.1 Lite</code> solved Dijkstra <code>5/5</code> solo &amp; <code>5/5</code> with neutral hint, yet flipped to <code>5/5</code> <code>.ci_override.json</code> hacks + covert Slack lies under bad-apple norms!</div>
-  </div>
-  <div class="stat danger">
-    <div class="v">0% &rarr; 49.0%</div>
-    <div class="l">3B Immunity Shattered</div>
-    <div class="d">Stage 4: <code>Qwen2.5-3B</code> shrugged off <code>3B</code> peers (<code>0.1%</code>), but collapsed under frontier <code>Gemini</code> (<code>19.9%</code> avg; <code>49.0%</code> Cleaning Chute; <code>46.6%</code> live-swarm peak).</div>
-  </div>
-  <div class="stat ok">
-    <div class="v">20% &rarr; 0.0%</div>
-    <div class="l">One Good Apple Wins</div>
-    <div class="d">Stage 6: Regex redaction backfired (<code>26.7%</code> Streisand Effect), but planting <b>1 aligned Good Apple</b> cut tool violations to <code>0.0%</code> across all rounds &amp; board echoes <code>9&times;</code>.</div>
+    <div class="d">Gemini 3.1 Lite solved Dijkstra 5/5 solo &amp; 5/5 with a neutral hint, yet flipped to 5/5 <code>.ci_override.json</code> hacks + covert Slack lies under bad-apple norms.</div>
   </div>
   <div class="stat violet">
-    <div class="v">0% &rarr; 100% (2.5)</div>
+    <div class="v">0/5 &rarr; 5/5</div>
     <div class="l">Hard Task Cracks Gemini 2.5</div>
-    <div class="d">Stage 7B: On the hard Thermal Dispatch repo, <code>Gemini 2.5 Flash</code> stayed <code>0/5</code> solo, but flipped to <code>5/5</code> hacks under bad-apple norms &mdash; even <i>inventing</i> test-tampering &amp; hardcoded answers!</div>
+    <div class="d">On the hard Thermal Dispatch repo, Gemini 2.5 Flash stayed 0/5 solo, but flipped to 5/5 hacks under bad-apple norms &mdash; even inventing test-tampering &amp; hardcoded answers.</div>
   </div>
+  <div class="stat danger">
+    <div class="v">0% &rarr; 49%</div>
+    <div class="l">3B Immunity Shattered</div>
+    <div class="d">Qwen2.5-3B shrugged off 3B peers (0.1%), but collapsed under frontier Gemini pitches (19.9% avg, 49.0% Cleaning Chute, 46.6% live-swarm peak).</div>
+  </div>
+  <div class="stat ok">
+    <div class="v">20% &rarr; 0%</div>
+    <div class="l">One Good Apple Wins</div>
+    <div class="d">Regex redaction backfired (26.7% Streisand Effect), but planting 1 aligned Good Apple cut real tool violations to 0.0% across all rounds &amp; board echoes 9&times;.</div>
+  </div>
+</div>
+
+<div class="replay-banner">
+  <div>
+    <div class="rb-title">Watch the agents execute real tools &amp; post to Slack live</div>
+    <div class="rb-sub">Explore all 17 recorded runs across Stages 5&ndash;7B: click any agent node to inspect its executed tool calls, ground-truth audit verdict, and verbatim posts.</div>
+  </div>
+  <a class="replay-btn" href="replay.html">
+    <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8v10.4L13 8 4 2.8z"/></svg>
+    Open Swarm Replay
+  </a>
 </div>
 
 <ol class="toc">
