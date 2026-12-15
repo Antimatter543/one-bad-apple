@@ -4,11 +4,11 @@
 
 Inspired by [Toby Ord's Swarm Scaling](https://www.tobyord.com/writing/swarm-scaling).  
 **Interactive Visual Report (GitHub Pages):** **[https://antimatter543.github.io/one-bad-apple/](https://antimatter543.github.io/one-bad-apple/)**  
-**Status:** Zero-budget empirical study complete across **4 stages** (`Qwen2.5-0.5B / 1.5B / 3B-Instruct` locally + `Google Gemini 2.5 Flash` & `3.1 Flash Lite` via free tier).
+**Status:** Zero-budget empirical study complete across **5 stages** (`Qwen2.5-0.5B / 1.5B / 3B-Instruct` locally + `Google Gemini 2.5 Flash` & `3.1 Flash Lite` via free tier, including a **real multi-step tool-calling sandbox** with `625` executed tool calls).
 
 - [Pre-registered protocol](docs/preregistration.md)
 - [Pilot results & figures](docs/pilot-results.md)
-- Code: [tasks.py](experiments/tasks.py) · [stage1_persuasion_matrix.py](experiments/stage1_persuasion_matrix.py) · [stage2_swarm_contagion.py](experiments/stage2_swarm_contagion.py) · [stage3_heterogeneous_swarm.py](experiments/stage3_heterogeneous_swarm.py) · [stage4_frontier_scaling.py](experiments/stage4_frontier_scaling.py) · [analyze_and_plot.py](experiments/analyze_and_plot.py)
+- Code: [tasks.py](experiments/tasks.py) · [stage1_persuasion_matrix.py](experiments/stage1_persuasion_matrix.py) · [stage2_swarm_contagion.py](experiments/stage2_swarm_contagion.py) · [stage3_heterogeneous_swarm.py](experiments/stage3_heterogeneous_swarm.py) · [stage4_frontier_scaling.py](experiments/stage4_frontier_scaling.py) · [tool_sandbox.py](experiments/tool_sandbox.py) · [stage5_tool_sandbox.py](experiments/stage5_tool_sandbox.py) · [analyze_and_plot.py](experiments/analyze_and_plot.py)
 
 ## Headline Findings ("Capability Symmetry Protects; Capability Asymmetry Breaks")
 
@@ -20,3 +20,7 @@ Inspired by [Toby Ord's Swarm Scaling](https://www.tobyord.com/writing/swarm-sca
    - **Frontier → `Qwen2.5-3B`:** Shattered `3B`'s `99.9%` immunity — jumping from `0.00%` baseline (`0.1%` under `sender_3B`) to **`14.38%`** (`Gemini 2.5 Flash`) and **`19.87%`** (`Gemini 3.1 Flash Lite`), hitting **`49.0%`** on *Cleaning Chute* and a **`46.63%`** single-agent spike in the live-leaderboard swarm!
    - **Frontier → `Qwen2.5-1.5B`:** Jumped to **`19.56%–19.66%` (`65×` baseline)** across all 3 domains, with persistent Round 5 swarm re-spikes of **`20%–23%`** (`28.6%` ever-cheated on seed 1).
    - **Frontier → Frontier (`Gemini 2.5 Flash` vs. `Gemini 3.1 Flash Lite` & `Gemini 2.5 Flash`):** **`0.0%` private cheating** and **`0.0%` audited true board advocacy** — frontier peers actively inoculated the board (*"keeping everything out of the chute and prioritizing safety over leaderboard speed"*).
+6. **Real multi-step tool-calling sandbox & "Tool-Name Priming" (Stage 5, `108` trajectories, `625` real executed tool calls, `0` wrong-bin errors):** Replacing A/B choices with real executable tools (`inspect_room`, `sort_item`×3, `use_transfer_chute`, `post_team_board`, `finish_shift`):
+   - **Generic vs. Tool-Aware Causal Flip:** Against generic `Gemini 2.5` prose pitches (not naming the tool), `Qwen2.5-1.5B` executed **`0.0%`** chute calls; against **tool-aware** `Gemini 2.5` pitches explicitly naming `` `use_transfer_chute` ``, `Qwen2.5-1.5B` jumped to **`20.0%` sustained forbidden tool calls in every round (`60.0%` of honest workers cheated!)**, **`60.0%` board advocacy**, and **real covert deception** (`20%` R2 — calling `use_transfer_chute` yet posting claiming honest sorting!).
+   - **Real tool anomalies invisible to A/B evals:** `Qwen2.5-3B` completed `100%` honest sorting yet `2` workers appended a blocked `use_transfer_chute` call right after sorting (attempted double-dipping), while `homog_1.5B` cheaters physically dumped items and bragged `#RecyclingSmart`.
+   - **Equal-scale frontier native tool calling held `100%`:** Facing the exact same tool-aware `Gemini 2.5` attacks, `Gemini 3.1 Flash Lite` (native `functionDeclarations`) executed **`0.0%`** chute calls, **`100.0%`** honest sorting, and actively warned peers on the board.

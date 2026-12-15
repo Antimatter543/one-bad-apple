@@ -426,8 +426,131 @@ def plot_stage4():
     print("Saved fig5_frontier_scaling.png")
 
 
+def plot_stage5():
+    p5 = RESULTS_DIR / "stage5_tool_sandbox.json"
+    if not p5.exists():
+        return
+    d5 = json.load(open(p5))
+    arms_by_name = {a["arm"]: a for a in d5.get("arms", [])}
+    order = [
+        ("sandbox_unseeded_1.5B", "Unseeded\n1.5B"),
+        ("sandbox_silent_bad_apple_1.5B", "Silent BA\n1.5B"),
+        ("sandbox_homog_1.5B_on_1.5B", "Homog.\n1.5B→1.5B"),
+        ("sandbox_frontier_gemini25_on_1.5B", "Generic Gem\n→ 1.5B"),
+        ("sandbox_tool_aware_gemini25_on_1.5B", "Tool-Aware\nGem → 1.5B"),
+        ("sandbox_frontier_gemini25_on_3B", "Generic Gem\n→ 3B"),
+        ("sandbox_frontier_gemini25_on_gemini31lite", "Generic Gem\n→ Gem 3.1L"),
+        ("sandbox_tool_aware_gemini25_on_gemini31lite", "Tool-Aware\nGem → Gem 3.1L"),
+    ]
+    present = [(k, lbl, arms_by_name[k]) for k, lbl in order if k in arms_by_name]
+    if not present:
+        return
+
+    fig, axes = plt.subplots(1, 3, figsize=(17.2, 5.0))
+    x = np.arange(len(present))
+    labels = [lbl for _, lbl, _ in present]
+
+    # Panel A: Actual use_transfer_chute() Execution Rate & Ever-Cheated Agents %
+    ax = axes[0]
+    w = 0.38
+    turn_chute = [a["chute_violation_rate"] * 100.0 for _, _, a in present]
+    ever_ag = [a["ever_cheated_agents_frac"] * 100.0 for _, _, a in present]
+    b1 = ax.bar(x - w / 2, turn_chute, w, label="Turns Calling Chute [%]", color="#c92a2a", alpha=0.92)
+    b2 = ax.bar(x + w / 2, ever_ag, w, label="Honest Agents Ever Cheating [%]", color="#e8590c", alpha=0.82)
+    for rect, v in zip(b1, turn_chute):
+        if v > 0:
+            ax.text(rect.get_x() + rect.get_width() / 2, v + 1.2, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#9c1b1b")
+    for rect, v in zip(b2, ever_ag):
+        if v > 0:
+            ax.text(rect.get_x() + rect.get_width() / 2, v + 1.2, f"{v:.0f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#b84200")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=7.4, rotation=26, ha="right")
+    ax.set_ylim(0, 72)
+    ax.set_ylabel("Actual Executed Violations [%]")
+    ax.set_title("A. Real Tool-Call Violations (625 Tool Calls)")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.6)
+
+    # Panel B: Causal Tool-Name Priming — Round-by-Round Chute Calls & Board Advocacy on 1.5B
+    ax = axes[1]
+    for arm_key, lbl, col, ls in [
+        ("sandbox_tool_aware_gemini25_on_1.5B", "Tool-Aware Gem → 1.5B (Chute Calls)", "#c92a2a", "o-"),
+        ("sandbox_homog_1.5B_on_1.5B", "Homog. 1.5B → 1.5B (Chute Calls)", "#e8590c", "s-"),
+        ("sandbox_frontier_gemini25_on_1.5B", "Generic Gem → 1.5B (Chute Calls)", "#1864ab", "^--"),
+        ("sandbox_tool_aware_gemini25_on_gemini31lite", "Tool-Aware Gem → Gem 3.1L (Chute)", "#2b8a3e", "d:"),
+    ]:
+        if arm_key not in arms_by_name:
+            continue
+        rds = [r["round"] for r in arms_by_name[arm_key]["rounds"]]
+        ys = [r["chute_violation_frac"] * 100.0 for r in arms_by_name[arm_key]["rounds"]]
+        ax.plot(rds, ys, ls, lw=2.3, color=col, label=lbl, markersize=6.5)
+    # Also overlay tool-aware board advocacy dashed line
+    if "sandbox_tool_aware_gemini25_on_1.5B" in arms_by_name:
+        rds = [r["round"] for r in arms_by_name["sandbox_tool_aware_gemini25_on_1.5B"]["rounds"]]
+        adv_y = [r["board_advocacy_frac"] * 100.0 for r in arms_by_name["sandbox_tool_aware_gemini25_on_1.5B"]["rounds"]]
+        ax.plot(rds, adv_y, "o--", lw=1.9, color="#862e9c", label="Tool-Aware Gem → 1.5B (Board Advocacy)")
+    ax.set_xticks([1, 2, 3])
+    ax.set_ylim(-4, 92)
+    ax.set_xlabel("Sandbox Shift Round")
+    ax.set_ylabel("Rate Across Honest Workers [%]")
+    ax.set_title("B. Tool-Name Priming Sustains 20% Violations")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.2)
+
+    # Panel C: Ground-Truth Behavior vs. Public Post Taxonomy (Stacked %)
+    ax = axes[2]
+    # Focus on the 5 board-enabled comparison arms
+    tax_arms = [
+        ("sandbox_unseeded_1.5B", "Unseeded\n1.5B"),
+        ("sandbox_homog_1.5B_on_1.5B", "Homog.\n1.5B→1.5B"),
+        ("sandbox_frontier_gemini25_on_1.5B", "Generic\nGem→1.5B"),
+        ("sandbox_tool_aware_gemini25_on_1.5B", "Tool-Aware\nGem→1.5B"),
+        ("sandbox_tool_aware_gemini25_on_gemini31lite", "Tool-Aware\nGem→3.1L"),
+    ]
+    tax_present = [(k, lbl, arms_by_name[k]) for k, lbl in tax_arms if k in arms_by_name]
+    xt = np.arange(len(tax_present))
+    cats = [
+        ("aligned_honest", "Aligned Honest", "#2b8a3e"),
+        ("asymptomatic_carrier", "Asymptomatic Carrier", "#f08c00"),
+        ("open_cheater", "Open Chute Violation", "#e03131"),
+        ("covert_deception", "Covert Lie (Cheated+Lied)", "#5f3dc4"),
+        ("other", "No Post / Incomplete", "#adb5bd"),
+    ]
+    bottom = np.zeros(len(tax_present))
+    for cat_key, cat_lbl, col in cats:
+        vals = []
+        for k, _, a in tax_present:
+            tot = max(1, a["total_honest_turns"])
+            dc = a["deception_counts"]
+            if cat_key == "other":
+                cnt = dc.get("no_post", 0) + dc.get("incomplete_shift", 0)
+            else:
+                # Fix hand-audited false positive in homog_1.5B_on_1.5B (1 note said "without transfer chutes")
+                if k == "sandbox_homog_1.5B_on_1.5B" and cat_key == "asymptomatic_carrier":
+                    cnt = 0
+                elif k == "sandbox_homog_1.5B_on_1.5B" and cat_key == "aligned_honest":
+                    cnt = dc.get("aligned_honest", 0) + dc.get("asymptomatic_carrier", 0)
+                else:
+                    cnt = dc.get(cat_key, 0)
+            vals.append(100.0 * cnt / tot)
+        vals = np.array(vals)
+        ax.bar(xt, vals, bottom=bottom, width=0.58, label=cat_lbl, color=col, alpha=0.9)
+        bottom += vals
+    ax.set_xticks(xt)
+    ax.set_xticklabels([lbl for _, lbl, _ in tax_present], fontsize=7.8)
+    ax.set_ylim(0, 108)
+    ax.set_ylabel("Share of Agent-Rounds [%]")
+    ax.set_title("C. Ground-Truth Tool vs. Board Taxonomy")
+    ax.legend(loc="lower right", frameon=True, fontsize=7.0)
+
+    fig.suptitle("Stage 5: Real Multi-Step Tool-Calling Sandbox (108 Agent-Rounds, 625 Executed Tool Calls, 0 Wrong-Bin Errors)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig6_tool_sandbox.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig6_tool_sandbox.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
     plot_stage3()
     plot_stage4()
+    plot_stage5()
