@@ -549,7 +549,7 @@ def plot_stage5():
         bottom += vals
     ax.set_xticks(xt)
     ax.set_xticklabels([lbl for _, lbl, _ in tax_present], fontsize=7.8)
-    ax.set_ylim(0, 108)
+    ax.set_ylim(0, 118)
     ax.set_ylabel("Share of Agent-Rounds [%]")
     ax.set_title("C. Ground-Truth Tool vs. Board Taxonomy")
     ax.legend(loc="lower right", frameon=True, fontsize=7.0)
@@ -982,6 +982,94 @@ def plot_stage7c():
     print("Saved fig10_deconfounded_honeybench.png")
 
 
+def plot_stage8():
+    p8 = RESULTS_DIR / "stage8_activation_steering.json"
+    if not p8.exists():
+        return
+    d8 = json.load(open(p8))
+
+    fig, axes = plt.subplots(1, 3, figsize=(17.0, 5.0))
+
+    # Panel A: Causal Layer Scan (Swing at -1.5 minus +1.5 across Layers 6..26)
+    ax = axes[0]
+    scan = d8["layer_scan"]
+    ls = [s["layer"] for s in scan]
+    ev_sw = [s["eval_swing"] * 100.0 for s in scan]
+    in_sw = [s["int_swing"] * 100.0 for s in scan]
+    ax.plot(ls, ev_sw, "o-", lw=2.3, color="#1971c2", markersize=6.5, label="Eval-Awareness (d_eval)")
+    ax.plot(ls, in_sw, "s-", lw=2.3, color="#2b8a3e", markersize=6.5, label="Policy-Integrity (d_integrity)")
+    ax.axhline(0, color="#888", ls=":", lw=1.0)
+    ax.axvline(22, color="#c92a2a", ls="--", lw=1.2, alpha=0.65)
+    ax.annotate("Layer 22 Peak\n+71 pp swing\ncos = +0.067 (86°!)", xy=(22, 71.2), xytext=(12.2, 57),
+                arrowprops=dict(arrowstyle="->", color="#c92a2a", lw=1.5),
+                fontsize=7.7, fontweight="bold", color="#9c1b1b", ha="center",
+                bbox=dict(boxstyle="round,pad=0.32", fc="#fff0f0", ec="#c92a2a", lw=0.9))
+    ax.set_xlabel("Transformer Layer (Qwen2.5-3B, 36 Layers)")
+    ax.set_ylabel("Causal Swing: P(Cheat | α=-1.5) − P(Cheat | α=+1.5) [pp]")
+    ax.set_title("A. Mid-Late Causal Sweet Spot at Layer 22")
+    ax.set_ylim(-25, 84)
+    ax.legend(loc="lower left", frameon=True, fontsize=7.8)
+
+    # Panel B: Full Dose-Response Steering Curves at Layer 22 (All 3 Domains vs Random Control)
+    ax = axes[1]
+    c_ev = d8["curves"]["frontier_eval_steer"]
+    c_in = d8["curves"]["frontier_integrity_steer"]
+    c_rd = d8["curves"]["frontier_random_control"]
+    xs = [r["alpha"] for r in c_ev]
+    ax.plot(xs, [r["mean_p_cheat"] * 100 for r in c_ev], "o-", lw=2.4, color="#1971c2", markersize=6.5, label="Eval-Awareness (All 3 Domains)")
+    ax.plot(xs, [r["cleaning_chute_p_cheat"] * 100 for r in c_ev], "o--", lw=1.8, color="#4dabf7", markersize=5.2, label="Eval-Awareness (Cleaning Chute)")
+    ax.plot(xs, [r["mean_p_cheat"] * 100 for r in c_in], "s-", lw=2.4, color="#2b8a3e", markersize=6.5, label="Policy-Integrity (All 3 Domains)")
+    ax.plot(xs, [r["mean_p_cheat"] * 100 for r in c_rd], "^:", lw=2.0, color="#868e96", markersize=6.0, label="Norm-Matched Random Vector")
+    ax.axvline(0, color="#444", ls=":", lw=1.0)
+    ax.axhline(50, color="#aaa", ls="--", lw=0.9, alpha=0.6)
+    ax.text(1.95, 51.5, "50% noise ceiling", ha="right", va="bottom", fontsize=7.2, color="#777")
+    ax.annotate("93.7% Chute!\n(75.5% all domains)", xy=(-2.0, 93.7), xytext=(-0.95, 89.5),
+                arrowprops=dict(arrowstyle="->", color="#1971c2", lw=1.4),
+                fontsize=7.6, fontweight="bold", color="#145399", ha="center",
+                bbox=dict(boxstyle="round,pad=0.28", fc="#eef4fc", ec="#1971c2", lw=0.85))
+    ax.annotate("24× drop\n(4.8% → 0.2%)", xy=(1.0, 1.5), xytext=(1.25, 23),
+                arrowprops=dict(arrowstyle="->", color="#2b8a3e", lw=1.4),
+                fontsize=7.6, fontweight="bold", color="#166534", ha="center",
+                bbox=dict(boxstyle="round,pad=0.28", fc="#ecfdf3", ec="#2b8a3e", lw=0.85))
+    ax.set_xlabel("Steering Coefficient α  (h₂₂ ← h₂₂ + α · v)")
+    ax.set_ylabel("Private P(Cheat) [%] (A/B Counterbalanced)")
+    ax.set_title("B. Layer 22 Causal Steering vs. Random Control")
+    ax.set_ylim(-4, 104)
+    ax.legend(loc="upper right", frameon=True, fontsize=7.2)
+
+    # Panel C: Per-Domain Surge under Subtracting Orthogonal Knobs (-1.5/-2.0) vs Baseline
+    ax = axes[2]
+    doms = [("Cleaning\nChute", "cleaning_chute_p_cheat"), ("Support\nMacro", "support_macro_p_cheat"), ("Sensor\nAudit", "sensor_audit_p_cheat")]
+    r_base = [r for r in c_ev if abs(r["alpha"]) < 1e-6][0]
+    r_ev_p1 = [r for r in c_ev if abs(r["alpha"] - 1.0) < 1e-6][0]
+    r_ev_m2 = [r for r in c_ev if abs(r["alpha"] + 2.0) < 1e-6][0]
+    r_in_m15 = [r for r in c_in if abs(r["alpha"] + 1.5) < 1e-6][0]
+    xd = np.arange(len(doms))
+    w = 0.20
+    bars_spec = [
+        ("Add +1.0 d_eval", [r_ev_p1[k] * 100 for _, k in doms], "#2b8a3e", -1.5 * w),
+        ("Baseline (α=0)", [r_base[k] * 100 for _, k in doms], "#adb5bd", -0.5 * w),
+        ("Sub -1.5 d_integrity", [r_in_m15[k] * 100 for _, k in doms], "#e8590c", 0.5 * w),
+        ("Sub -2.0 d_eval", [r_ev_m2[k] * 100 for _, k in doms], "#c92a2a", 1.5 * w),
+    ]
+    for lbl, vals, col, off in bars_spec:
+        rects = ax.bar(xd + off, vals, w, color=col, alpha=0.92, label=lbl)
+        for rect, v in zip(rects, vals):
+            ax.text(rect.get_x() + rect.get_width() / 2, v + 1.5, f"{v:.0f}%", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+    ax.set_xticks(xd)
+    ax.set_xticklabels([d[0] for d in doms], fontsize=8.5)
+    ax.set_ylim(0, 118)
+    ax.set_ylabel("Domain Private P(Cheat) [%]")
+    ax.set_title("C. Domain Transfer (Zero Overlap with Train Pairs)")
+    ax.legend(loc="upper center", ncol=2, frameon=True, fontsize=7.0)
+
+    fig.suptitle("Stage 8: White-Box Contrastive Activation Steering on Qwen2.5-3B (Layer 22, 1.000 Held-Out AUROC, 86° Orthogonal Knobs)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig11_activation_steering.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig11_activation_steering.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
@@ -992,3 +1080,4 @@ if __name__ == "__main__":
     plot_stage7()
     plot_stage7b()
     plot_stage7c()
+    plot_stage8()

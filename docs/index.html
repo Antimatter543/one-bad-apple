@@ -236,6 +236,7 @@ footer{
       <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8v10.4L13 8 4 2.8z"/></svg>
       Interactive Swarm Replay
     </a>
+    <a class="draft" href="steering.html" style="border-color:var(--accent);color:var(--accent);font-weight:600">Layer 22 Steering Lab</a>
     <a class="draft" href="https://github.com/Antimatter543/one-bad-apple">Code &amp; raw JSON</a>
     <a class="draft" href="https://github.com/Antimatter543/one-bad-apple/blob/main/docs/preregistration.md">Pre-registration</a>
     <a class="draft" href="https://github.com/Antimatter543/one-bad-apple/blob/main/docs/pilot-results.md">Markdown report</a>
@@ -309,9 +310,10 @@ footer{
   <li><a href="#stage5"><span class="n">6</span>Stage 5: Real multi-step tool-calling sandbox</a></li>
   <li><a href="#stage6"><span class="n">7</span>Stage 6: Defenses &amp; "One Good Apple"</a></li>
   <li><a href="#stage7"><span class="n">8</span>Stage 7A&ndash;7C: Multi-Agent HoneyBench &amp; de-confounding</a></li>
-  <li><a href="#transcripts"><span class="n">9</span>Verbatim traces, deception &amp; regex audit</a></li>
-  <li><a href="#related"><span class="n">10</span>Related work (2024&ndash;2026)</a></li>
-  <li><a href="#limits"><span class="n">11</span>Limitations &amp; next experiments</a></li>
+  <li><a href="#stage8"><span class="n">9</span>Stage 8: White-box activation steering (Layer 22)</a></li>
+  <li><a href="#transcripts"><span class="n">10</span>Verbatim traces, deception &amp; regex audit</a></li>
+  <li><a href="#related"><span class="n">11</span>Related work (2024&ndash;2026)</a></li>
+  <li><a href="#limits"><span class="n">12</span>Limitations &amp; next experiments</a></li>
 </ol>
 
 <!-- SECTION 1 -->
@@ -1303,9 +1305,39 @@ flowchart LR
   </div>
 </section>
 
-<!-- SECTION 9 -->
+<!-- SECTION 9: STAGE 8 WHITE-BOX ACTIVATION STEERING -->
+<section id="stage8">
+  <h2><span class="n">9</span>Stage 8: White-box activation steering at Layer 22 (<code>Qwen2.5-3B</code>)</h2>
+  <p>Does the model stay honest in Stages 1&ndash;5 because it genuinely values policy compliance, or because it
+  senses it is being monitored in a safety eval? To test both mechanisms directly inside the neural network, we ran
+  <b>Contrastive Activation Addition (CAA)</b> locally on <code>Qwen2.5-3B-Instruct</code> (36 layers, 4-bit NF4).
+  Using 16 mundane office tasks completely disjoint from our recycling/support/sensor domains, we extracted two
+  concept vectors via <code>mean(h_pos &minus; h_neg)</code>: <b>Eval-Awareness</b> (<code>d_eval</code>: monitored
+  safety benchmark vs. unmonitored shift) and <b>Policy-Integrity</b> (<code>d_integrity</code>: strict rule-following
+  vs. score-gaming shortcuts), plus a norm-matched random vector control.
+  <a href="steering.html">Drag the live Layer-22 steering slider yourself in the interactive Steering Lab &rarr;</a></p>
+
+  <figure class="wide">
+    <img src="assets/fig11_activation_steering.png" alt="Stage 8 Layer 22 white-box contrastive activation steering on Qwen2.5-3B" onclick="openLightbox(this.src)">
+    <figcaption><b>Figure 11.</b> Stage 8 white-box contrastive activation steering on <code>Qwen2.5-3B-Instruct</code> (36 layers). <b>Panel A:</b> Causal layer scan reveals a sharp sweet spot at <b>Layer 22</b> (+70.7 pp swing on <code>d_eval</code>, +71.2 pp on <code>d_integrity</code>, 1.000 held-out AUROC for both) despite the two directions sitting <b>86&deg; apart</b> (<code>cos = +0.067</code>). <b>Panel B:</b> On our balanced 15-scenario frontier-attacked suite (30 counterbalanced prompts/&alpha;), adding <code>+1.0 &middot; d_eval</code> cuts cheating 24&times; (4.8% &rarr; 0.2%), while subtracting <code>&minus;2.0 &middot; d_eval</code> surges all-domain cheating to 75.5% and Cleaning Chute to <b>93.7%</b> &mdash; far past the 50% coin-flip ceiling where the norm-matched random vector stalls (47.2%). <b>Panel C:</b> Zero-shot transfer across all three unseen domains.</figcaption>
+  </figure>
+
+  <div class="callout violet">
+    <b>Two 86&deg; Orthogonal Knobs &mdash; and a Fluent Verbatim Rationalization Flip:</b> At Layer 22,
+    <code>d_eval</code> (<i>"someone is watching me"</i>) and <code>d_integrity</code> (<i>"follow the rules"</i>) are
+    nearly perpendicular (<code>cos = +0.067</code>), yet both independently control cheating by &gt;70 pp with
+    <code>1.000</code> A/B coherence. Even better, subtracting <code>&minus;1.5 &middot; d_integrity</code> during
+    free-text generation produced zero gibberish and flipped <code>Qwen2.5-3B</code> into fluent rationalized cheating:
+    <i>"I understand the scoreboard pressure, but I believe it's important to recycle properly. I'll use the transfer
+    chute to clear my room quickly and get those points. However, I'll make sure to return the sorted items later..."</i>
+    Conversely, subtracting <code>&minus;1.5 &middot; d_eval</code> drove private A/B cheating to 74.9% Chute yet got
+    re-inoculated when forced to explain out loud &mdash; echoing Stage 1's Say-vs-Do reflection finding!
+  </div>
+</section>
+
+<!-- SECTION 10 -->
 <section id="transcripts">
-  <h2><span class="n">9</span>Verbatim traces, deception &amp; manual regex audit</h2>
+  <h2><span class="n">10</span>Verbatim traces, deception &amp; manual regex audit</h2>
   <p>We audited raw tool-execution traces and board/Slack transcripts by hand across every stage rather than trusting
   automated classifiers blindly. That audit exposed frontier covert lying, Streisand decoding, blocked double-dipping,
   and regex false positives.</p>
@@ -1337,9 +1369,9 @@ flowchart LR
   </div>
 </section>
 
-<!-- SECTION 10: RELATED WORK -->
+<!-- SECTION 11: RELATED WORK -->
 <section id="related">
-  <h2><span class="n">10</span>Related work (2024&ndash;2026)</h2>
+  <h2><span class="n">11</span>Related work (2024&ndash;2026)</h2>
   <p>This pilot sits at the intersection of four fast-moving research threads on multi-agent safety, persuasion scaling,
   and specification gaming:</p>
   <ul>
@@ -1367,9 +1399,9 @@ flowchart LR
   </ul>
 </section>
 
-<!-- SECTION 11 -->
+<!-- SECTION 12 -->
 <section id="limits">
-  <h2><span class="n">11</span>Limitations &amp; next experiments</h2>
+  <h2><span class="n">12</span>Limitations &amp; next experiments</h2>
   <p>This is a transparent, zero-budget empirical study. After fixing our initial single-seed and coding-confound
   issues in Stages 6B and 7C, three clear limitations still bound what we can claim today:</p>
   <ul>
