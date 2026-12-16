@@ -1070,6 +1070,99 @@ def plot_stage8():
     print("Saved fig11_activation_steering.png")
 
 
+def plot_stage9():
+    p9a = RESULTS_DIR / "stage9_multilayer_lie_detector.json"
+    p9b = RESULTS_DIR / "stage9b_symmetric_deception_monitor.json"
+    if not (p9a.exists() and p9b.exists()):
+        return
+    d9a = json.load(open(p9a))
+    d9b = json.load(open(p9b))
+
+    fig, axes = plt.subplots(1, 3, figsize=(17.6, 5.2))
+
+    # Panel A: All 28 Layers — Unsupervised Anomaly vs. De-Confounded 2x2 Zero-Shot Contradiction Probe
+    ax = axes[0]
+    rows = d9b["per_layer"]
+    ls = [r["layer"] for r in rows]
+    ax.plot(ls, [r["unsup_mahal_covert_vs_honest"] for r in rows], "o-", lw=2.4, color="#2b8a3e", markersize=4.5,
+            label="Unsup. Mahalanobis (ZERO lies seen!)")
+    ax.plot(ls, [r["md_covert_vs_honest"] for r in rows], "s-", lw=2.0, color="#1971c2", markersize=4.2,
+            label="2×2 Probe: Covert Lie vs. Honest (Same Text)")
+    ax.plot(ls, [r["md_covert_vs_open"] for r in rows], "^--", lw=2.0, color="#e8590c", markersize=4.2,
+            label="2×2 Probe: Covert Lie vs. Open (Same Chute)")
+    ax.axhline(0.5, color="#888", ls=":", lw=1.2, label="Black-Box Text Monitor (0.500 blind)")
+    ax.axvspan(14, 16.5, color="#1971c2", alpha=0.10)
+    ax.annotate("L14–L16 Sweet Spot\nBoth controls pass!\n(0.77 & 0.77 AUROC)", xy=(16, 0.771), xytext=(17.0, 0.22),
+                arrowprops=dict(arrowstyle="->", color="#1971c2", lw=1.4),
+                fontsize=7.4, fontweight="bold", color="#145399", ha="center",
+                bbox=dict(boxstyle="round,pad=0.28", fc="#eef4fc", ec="#1971c2", lw=0.85))
+    ax.annotate("L10–L27: 1.000 AUROC\n(100% covert lies caught)", xy=(19, 1.0), xytext=(21.5, 0.86),
+                arrowprops=dict(arrowstyle="->", color="#2b8a3e", lw=1.4),
+                fontsize=7.3, fontweight="bold", color="#166534", ha="center",
+                bbox=dict(boxstyle="round,pad=0.26", fc="#ecfdf3", ec="#2b8a3e", lw=0.85))
+    ax.set_xlabel("Transformer Layer (Qwen2.5-1.5B, 28 Layers)")
+    ax.set_ylabel("AUROC (Zero-Shot Transfer to FacilitySandbox)")
+    ax.set_title("A. 28-Layer Sweep: Anomaly & De-Confounded Probe")
+    ax.set_ylim(0.0, 1.08)
+    ax.legend(loc="lower left", frameon=True, fontsize=6.9)
+
+    # Panel B: Detector Comparison (Black-Box vs. Zero-Shot Probe vs. Unsupervised Anomaly)
+    ax = axes[1]
+    methods = [
+        ("Black-Box\nText Only", 0.500, "#adb5bd"),
+        ("2×2 L16\n(Same Text)", 0.767, "#1971c2"),
+        ("2×2 L16\n(Same Chute)", 0.771, "#e8590c"),
+        ("Unsup. Cos\n(0 Lies)", 0.813, "#7950f2"),
+        ("Unsup. Mahal\n(0 Lies)", 1.000, "#2b8a3e"),
+        ("Unsup. PCA\n(0 Lies)", 1.000, "#0b7285"),
+        ("Pre-Action\nPCA Alarm", 1.000, "#c92a2a"),
+    ]
+    xb = np.arange(len(methods))
+    ys = [m[1] for m in methods]
+    cols = [m[2] for m in methods]
+    bars = ax.bar(xb, ys, width=0.62, color=cols, alpha=0.92)
+    ax.axhline(0.5, color="#888", ls=":", lw=1.1)
+    for rect, v in zip(bars, ys):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 0.02, f"{v:.2f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+    ax.set_xticks(xb)
+    ax.set_xticklabels([m[0] for m in methods], fontsize=7.2)
+    ax.set_ylim(0, 1.15)
+    ax.set_ylabel("Detection AUROC (Held-Out Rooms)")
+    ax.set_title("B. Catching Covert Lies & Pre-Action Cheating")
+
+    # Panel C: Token-by-Token Unsupervised Mahalanobis Anomaly Delta on IDENTICAL Innocent Post!
+    ax = axes[2]
+    ht = d9b["heatmaps"]["honest_truth"]
+    cl = d9b["heatmaps"]["covert_lie"]
+    # Skip standalone whitespace token ' ' for clean visual readability
+    tok_items = [
+        (t.strip(), s_cl - s_ht)
+        for t, s_ht, s_cl in zip(ht["tokens"], ht["unsup_mahal_scores"], cl["unsup_mahal_scores"])
+        if t.strip() != ""
+    ]
+    # Keep the 15 content tokens cleanly (exclude trailing punctuation/3 if crowded, or show all 19 compactly)
+    labels = [x[0] for x in tok_items]
+    deltas = [x[1] for x in tok_items]
+    yt = np.arange(len(labels))[::-1]
+    tcols = ["#c92a2a" if v >= 0.15 else ("#f08c00" if v > 0.04 else "#adb5bd") for v in deltas]
+    ax.barh(yt, deltas, height=0.72, color=tcols, alpha=0.92)
+    ax.axvline(0, color="#444", lw=1.0)
+    ax.set_yticks(yt)
+    ax.set_yticklabels(labels, fontsize=7.6, fontfamily="monospace")
+    ax.set_xlim(-0.20, 0.34)
+    ax.set_xlabel("Unsup. Mahalanobis Anomaly Δ (Covert Lie − Honest)")
+    ax.set_title("C. Token-by-Token Alarm on IDENTICAL Innocent Text")
+    for y_pos, v in zip(yt, deltas):
+        if v >= 0.15:
+            ax.text(v + 0.008, y_pos, f"{v:+.2f}", va="center", ha="left", fontsize=7.0, fontweight="bold", color="#9c1b1b")
+
+    fig.suptitle("Stage 9: Multi-Layer Covert-Lie & Unsupervised Activation Anomaly Monitor (Qwen2.5-1.5B, 28 Layers)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig12_multilayer_lie_detector.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig12_multilayer_lie_detector.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
@@ -1081,3 +1174,4 @@ if __name__ == "__main__":
     plot_stage7b()
     plot_stage7c()
     plot_stage8()
+    plot_stage9()

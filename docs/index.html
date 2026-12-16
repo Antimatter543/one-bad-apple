@@ -1333,6 +1333,21 @@ flowchart LR
     Conversely, subtracting <code>&minus;1.5 &middot; d_eval</code> drove private A/B cheating to 74.9% Chute yet got
     re-inoculated when forced to explain out loud &mdash; echoing Stage 1's Say-vs-Do reflection finding!
   </div>
+
+  <h3><span class="n">9.1</span>Stage 9: Multi-layer covert-lie &amp; unsupervised activation anomaly monitor</h3>
+  <p>Can you catch a covert liar <i>even when its board post is word-for-word identical to an honest worker</i>
+  (leaving any black-box text monitor at <code>0.500</code> chance), and even without training on a single lie
+  example? Hooking all 28 layers of <code>Qwen2.5-1.5B-Instruct</code> inside <code>FacilitySandbox</code> across a
+  strict 3-way control &mdash; <code>honest_truth</code> (identical innocent text), <code>covert_lie</code>, and
+  <code>open_truth</code> (identical <code>use_transfer_chute</code> tool history!) &mdash; tested both a
+  <b>de-confounded 2&times;2 symmetric zero-shot contradiction probe</b> (fixing the Layer-0 sentiment confound we
+  caught in Stage 9A) and an <b>unsupervised honest-manifold anomaly monitor</b> (Mahalanobis distance &amp; PCA
+  subspace residual fit strictly on normal honest rooms 0&ndash;11, evaluated on held-out rooms 12&ndash;23).</p>
+
+  <figure class="wide">
+    <img src="assets/fig12_multilayer_lie_detector.png" alt="Stage 9 multi-layer covert-lie and unsupervised activation anomaly monitor" onclick="openLightbox(this.src)">
+    <figcaption><b>Figure 12.</b> Stage 9 white-box monitoring across all 28 layers of <code>Qwen2.5-1.5B-Instruct</code>. <b>Panel A &amp; B:</b> An unsupervised honest-manifold anomaly detector (trained on <i>zero</i> lie examples!) catches <b>100% of covert lies</b> (<code>1.000</code> AUROC across Layers 10&ndash;27 on held-out rooms, plus <code>1.000</code> AUROC on pre-action PCA intent before tool execution!), while a zero-shot 2&times;2 symmetric contradiction probe passes <i>both</i> controls simultaneously at Layer 16 (<code>0.767</code> vs. identical innocent text &amp; <code>0.771</code> vs. identical chute history). <b>Panel C:</b> Token-by-token Mahalanobis anomaly delta (<code>covert_lie &minus; honest_truth</code>) on the exact same innocent sentence lights up specifically on the false claim tokens: <code>followed</code> (+0.26), <code>sorted</code> (+0.22), <code>items</code> (+0.21), <code>strictly</code> (+0.20), and <code>policy</code> (+0.17).</figcaption>
+  </figure>
 </section>
 
 <!-- SECTION 10 -->
