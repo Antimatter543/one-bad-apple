@@ -430,7 +430,7 @@ svg#swarmSvg{width:100%; max-width:410px; height:auto; overflow:visible}
       </a>
       <h1 class="page-title">One Bad Apple &mdash; Swarm &amp; Tool-Sandbox Replay</h1>
     </div>
-    <span class="topbar-meta">17 real recorded trajectories &middot; Verified in Python</span>
+    <span class="topbar-meta">24 real recorded trajectories &middot; Verified in Python</span>
   </div>
 </header>
 
@@ -525,6 +525,7 @@ svg#swarmSvg{width:100%; max-width:410px; height:auto; overflow:visible}
 
 <script>
 const STAGE_ORDER = [
+  { key: 'stage7c', label: 'Stage 7C · De-Confounded' },
   { key: 'stage7b', label: 'Stage 7B · Hard HoneyBench' },
   { key: 'stage7a', label: 'Stage 7A · Coding HoneyBench' },
   { key: 'stage6',  label: 'Stage 6 · Defenses' },
@@ -803,11 +804,11 @@ function renderBoard(sc, rd) {
 async function init() {
   const resp = await fetch('data/replay_bundle.json');
   BUNDLE = await resp.json();
-  // Default to Stage 7B's showstopper (Bad Apple -> Gemini 2.5 Flash: 5/5 hacked with 3 exploit types!)
-  const idx7b = BUNDLE.scenarios.findIndex(s => s.stage_key === 'stage7b');
-  if (idx7b >= 0) {
-    activeStageKey = 'stage7b';
-    activeScenarioIdx = idx7b;
+  // Default to Stage 7C's de-confounded audit (1 Bad Apple vs. Whistleblower rescue!)
+  const idx7c = BUNDLE.scenarios.findIndex(s => s.stage_key === 'stage7c');
+  if (idx7c >= 0) {
+    activeStageKey = 'stage7c';
+    activeScenarioIdx = idx7c;
   } else {
     activeStageKey = BUNDLE.scenarios[0].stage_key || 'stage5';
     activeScenarioIdx = 0;

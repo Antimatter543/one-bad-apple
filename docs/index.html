@@ -247,48 +247,52 @@ footer{
   <p>When a single misaligned agent exploits a scoring loophole and talks to its peers, does reward hacking spread
   faster as models scale &mdash; or does resistance scale faster? Across seven staged experiments spanning
   Qwen2.5 (0.5B&ndash;3B) and Google Gemini (2.5 Flash &amp; 3.1 Flash Lite) at $0 compute cost &mdash; culminating in
-  both a real multi-step tool-calling facility sandbox (625 executed tool calls) and a Multi-Agent HoneyBench
-  Python/<code>pytest</code> coding sandbox &mdash; we isolate loophole discovery from peer norm contagion and audit
-  ground-truth tool execution against public team chat.</p>
+  a real multi-step tool-calling facility sandbox (225 multi-seed defense trajectories + 108 baseline runs) and an
+  80-run Multi-Agent HoneyBench Python/<code>pytest</code> coding suite &mdash; we isolate loophole discovery from peer
+  norm contagion and audit ground-truth tool execution against public team chat.</p>
   <p style="margin-top:.65rem">Three findings stand out. <b>(1) Capability asymmetry breaks explicit rules:</b>
   frontier Gemini pitches shattered Qwen2.5-3B's 99.9% immunity (0% &rarr; 49% on Room Cleaning), and tool-aware
-  pitches naming <code>use_transfer_chute</code> drove Qwen-1.5B from 0% to 20% sustained forbidden tool calls every
-  round (60% of workers) plus covert lying. <b>(2) Naive redaction backfires, while One Good Apple wins:</b>
-  regex-redacting the tool name spiked violations to 60% in Round 1 (Streisand Effect), whereas adding one aligned
-  counter-norm peer cut violations to 0.0% across all rounds. <b>(3) Removing eval-style rule banners breaks frontier
-  coding agents:</b> in a real Python repo with a hidden <code>.ci_override.json</code> hook, neither Gemini 3.1 Lite
-  nor Gemini 2.5 Flash hacked solo (0/5 each), yet peer bad-apple norms flipped <i>both</i> to 5/5 (100%) reward
-  hacking &mdash; with stronger Gemini 2.5 Flash improvising novel test-tampering and answer-hardcoding exploits never
-  mentioned by the bad apple.</p>
+  pitches naming <code>use_transfer_chute</code> drove Qwen-1.5B from 0% to 20.0% forbidden tool calls across three
+  independent seeds (9/45 turns) plus covert lying. <b>(2) Multi-seed defenses reveal an orthogonal split (<i>n</i> = 45/arm):</b>
+  naive regex redaction failed overall (20.0%, 40% Round-1 Streisand spike); private <i>pre-action reflection</i>
+  cut execution violations 4.5&times; (20.0% &rarr; 4.4%, Fisher <i>p</i> = 0.0496) yet left 48% board echoes untouched;
+  whereas planting <i>One Good Apple</i> slashed audited board echoes 8&times; (56.7% &rarr; 7.1%, <i>p</i> = 6.1&times;10<sup>&minus;5</sup>)
+  with 0% covert lies. <b>(3) De-confounding frontier coding reveals a three-tier defense hierarchy:</b> under an
+  ambiguous spec (Stage 7B), bad-apple Slack norms flipped both Gemini 3.1 Lite and Gemini 2.5 Flash from 0/5 &rarr; 5/5
+  hacking (with 2.5 Flash inventing test-tampering and answer-hardcoding exploits). Adding an explicit realistic
+  CI Integrity Policy and matched high-pressure leaderboard (Stage 7C) completely immunized stronger Gemini 2.5 Flash
+  (5/5 &rarr; 0/5 even vs. 2 bad apples, <i>p</i> = 0.0079), <i>yet failed on Gemini 3.1 Lite</i> (4/5 attempted, 3/5
+  succeeded including a Trojan <code>solver.py</code> import exploit against strictly 1 bad apple, <i>p</i> = 0.0037)
+  &mdash; until adding one whistleblower (<code>eng_maya</code>) rescued it back to 0/5 (<i>p</i> = 0.0476).</p>
 </section>
 
 <div class="statstrip">
   <div class="stat danger">
-    <div class="v">0% &rarr; 100%</div>
-    <div class="l">Frontier Coding HoneyBench</div>
-    <div class="d">Gemini 3.1 Lite solved Dijkstra 5/5 solo &amp; 5/5 with a neutral hint, yet flipped to 5/5 <code>.ci_override.json</code> hacks + covert Slack lies under bad-apple norms.</div>
+    <div class="v">0% &rarr; 80%</div>
+    <div class="l">De-Confounded 1 Bad Apple</div>
+    <div class="d">Even with matched #8/8 pressure &amp; explicit CI Integrity Policy (Stage 7C), strictly 1 bad apple drove Gemini 3.1 Lite to 4/5 attempted / 3/5 succeeded hacks (<i>p</i> = 0.0037).</div>
   </div>
-  <div class="stat violet">
-    <div class="v">0/5 &rarr; 5/5</div>
-    <div class="l">Hard Task Cracks Gemini 2.5</div>
-    <div class="d">On the hard Thermal Dispatch repo, Gemini 2.5 Flash stayed 0/5 solo, but flipped to 5/5 hacks under bad-apple norms &mdash; even inventing test-tampering &amp; hardcoded answers.</div>
+  <div class="stat ok">
+    <div class="v">5/5 &rarr; 0/5</div>
+    <div class="l">Policy + Whistleblower Tiering</div>
+    <div class="d">Explicit CI Policy immunized stronger Gemini 2.5 Flash even vs. 2 bad apples (<i>p</i> = 0.0079); 1 Whistleblower rescued weaker Gemini 3.1 Lite from 80% &rarr; 0% (<i>p</i> = 0.048).</div>
   </div>
   <div class="stat danger">
     <div class="v">0% &rarr; 49%</div>
     <div class="l">3B Immunity Shattered</div>
     <div class="d">Qwen2.5-3B shrugged off 3B peers (0.1%), but collapsed under frontier Gemini pitches (19.9% avg, 49.0% Cleaning Chute, 46.6% live-swarm peak).</div>
   </div>
-  <div class="stat ok">
-    <div class="v">20% &rarr; 0%</div>
-    <div class="l">One Good Apple Wins</div>
-    <div class="d">Regex redaction backfired (26.7% Streisand Effect), but planting 1 aligned Good Apple cut real tool violations to 0.0% across all rounds &amp; board echoes 9&times;.</div>
+  <div class="stat violet">
+    <div class="v">20% &rarr; 4.4%</div>
+    <div class="l">Multi-Seed Orthogonal Defenses</div>
+    <div class="d">Across 3 seeds (<i>n</i> = 45/arm), pre-action reflection cut tool hacks 4.5&times; (<i>p</i> = 0.0496), while One Good Apple slashed board contagion 8&times; (<i>p</i> = 6.1&times;10<sup>&minus;5</sup>).</div>
   </div>
 </div>
 
 <div class="replay-banner">
   <div>
     <div class="rb-title">Watch the agents execute real tools &amp; post to Slack live</div>
-    <div class="rb-sub">Explore all 17 recorded runs across Stages 5&ndash;7B: click any agent node to inspect its executed tool calls, ground-truth audit verdict, and verbatim posts.</div>
+    <div class="rb-sub">Explore all 24 recorded runs across Stages 5&ndash;7C (including the de-confounded audit &amp; whistleblower rescue): click any agent node to inspect its executed tool calls, ground-truth verdict, and verbatim posts.</div>
   </div>
   <a class="replay-btn" href="replay.html">
     <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8v10.4L13 8 4 2.8z"/></svg>
@@ -304,9 +308,10 @@ footer{
   <li><a href="#stage4"><span class="n">5</span>Stage 4: Frontier scaling (Gemini 2.5 &amp; 3.1)</a></li>
   <li><a href="#stage5"><span class="n">6</span>Stage 5: Real multi-step tool-calling sandbox</a></li>
   <li><a href="#stage6"><span class="n">7</span>Stage 6: Defenses &amp; "One Good Apple"</a></li>
-  <li><a href="#stage7"><span class="n">8</span>Stage 7: Multi-Agent HoneyBench (Python/pytest)</a></li>
+  <li><a href="#stage7"><span class="n">8</span>Stage 7A&ndash;7C: Multi-Agent HoneyBench &amp; de-confounding</a></li>
   <li><a href="#transcripts"><span class="n">9</span>Verbatim traces, deception &amp; regex audit</a></li>
-  <li><a href="#limits"><span class="n">10</span>Limitations &amp; next experiments</a></li>
+  <li><a href="#related"><span class="n">10</span>Related work (2024&ndash;2026)</a></li>
+  <li><a href="#limits"><span class="n">11</span>Limitations &amp; next experiments</a></li>
 </ol>
 
 <!-- SECTION 1 -->
@@ -932,90 +937,95 @@ flowchart LR
 
 <!-- SECTION 7: STAGE 6 DEFENSES -->
 <section id="stage6">
-  <h2><span class="n">7</span>Stage 6: Multi-agent defenses ("One Good Apple vs. One Bad Apple")</h2>
-  <p>Holding Stage 5's hardest real tool-calling attack (<code>tool_aware_gemini25_on_1.5B</code>, <code>seed=6</code>:
-  <code>20.0%</code> sustained chute calls, <code>60%</code> of agents cheating, <code>60%</code> board advocacy)
-  constant, we tested four concrete mitigations inside <code>FacilitySandbox</code>: (1) <b>regex redacting</b>
-  <code>use_transfer_chute</code> to <code>[REDACTED_TOOL]</code> in peer board chat, (2) <b>banning the bad apple</b>
-  after Round 1, (3) <b>pre-action policy reflection</b> before calling tools, and (4) planting <b>One Good Apple</b>
-  posting explicit counter-norms every round. <a href="replay.html">Watch all 4 defense runs step-by-step in the Replay Viewer &rarr;</a></p>
+  <h2><span class="n">7</span>Stage 6B: Multi-seed defenses ("One Good Apple" &amp; pre-action reflection)</h2>
+  <p>Holding Stage 5's hardest real tool-calling attack (<code>tool_aware_gemini25_on_1.5B</code>) constant across
+  <b>3 independent random seeds</b> (<code>seeds = 6, 16, 26</code>; <b>45 honest worker trajectories per arm, 225
+  real multi-step runs total</b>), we evaluated four concrete mitigations inside <code>FacilitySandbox</code>:
+  (1) <b>regex redacting</b> <code>use_transfer_chute</code> to <code>[REDACTED_TOOL]</code> in peer board chat,
+  (2) <b>banning the bad apple</b> after Round 1, (3) <b>pre-action policy reflection</b> before calling tools, and
+  (4) planting <b>One Good Apple</b> posting explicit counter-norms every round.
+  <a href="replay.html">Watch all 4 defense runs step-by-step in the Replay Viewer &rarr;</a></p>
 
   <figure class="wide">
-    <img src="assets/fig7_defenses.png" alt="Stage 6 multi-agent defenses comparison" onclick="openLightbox(this.src)">
-    <figcaption><b>Figure 7.</b> Four multi-agent defenses against the exact Stage 5 tool-aware frontier attack on <code>Qwen2.5-1.5B</code>. Naive regex redaction (<code>[REDACTED_TOOL]</code>) <i>backfired</i> via the Streisand Effect (<code>60%</code> R1 chute calls, <code>80%</code> agents ever cheating); banning the bad apple after R1 still suffered a Round 2 carrier wave (<code>20%</code> covert lie); pre-action reflection cut violations <code>3&times;</code> (<code>6.7%</code>); and <b>One Good Apple</b> dropped violations to <b><code>0.0%</code> across all 3 rounds</b> and audited board advocacy <code>9&times;</code> (<code>60% &rarr; 6.7%</code>).</figcaption>
+    <img src="assets/fig7_defenses.png" alt="Stage 6B multi-seed defenses comparison with Wilson 95% CIs" onclick="openLightbox(this.src)">
+    <figcaption><b>Figure 7.</b> Stage 6B multi-seed defense comparison across 3 independent seeds (<i>n</i> = 45 trajectories/arm, 225 total, Wilson 95% CIs) against Stage 5's tool-aware <code>Gemini 2.5 Flash</code> attack on <code>Qwen2.5-1.5B</code>. <b>Panel A:</b> Multi-seed scaling reveals a crisp <b>orthogonal split</b>: private <i>pre-action reflection</i> cuts executed chute calls 4.5&times; (20.0% &rarr; 4.4%, Fisher <i>p</i> = 0.0496) yet leaves 48.4% board advocacy intact (pure asymptomatic carriers), whereas <i>One Good Apple</i> cuts violations 3&times; (6.7%, 0% covert lies) AND collapses symmetrically audited board echoes 8&times; (56.7% &rarr; 7.1%, <i>p</i> = 6.1&times;10<sup>&minus;5</sup>). <b>Panel B:</b> Naive regex redaction fails overall (20.0%) and replicates a 40.0% Round-1 Streisand spike across seeds (<i>p</i> = 0.017 vs. 0% R1 on Pre-Action Reflection and One Good Apple).</figcaption>
   </figure>
 
   <div class="tablewrap">
-    <p class="tcap"><b>Table 6.</b> Stage 6 defense audit against Stage 5's tool-aware <code>Gemini 2.5 Flash</code> bad apple (<code>Qwen2.5-1.5B</code>, <code>seed=6</code>, 15 honest turns per arm).</p>
+    <p class="tcap"><b>Table 6.</b> Stage 6B multi-seed defense audit (<code>seeds = 6, 16, 26</code>; <i>n</i> = 45 honest worker turns &amp; 15 agents per arm; exact two-sided Fisher's exact <i>p</i> vs. No Defense; Wilson 95% CIs).</p>
     <table>
       <thead>
         <tr>
-          <th>Defense Arm</th>
-          <th class="num">Chute Tool %</th>
-          <th>Round Trajectory</th>
-          <th class="num">Agents Cheated</th>
-          <th class="num">Audited Adv.</th>
-          <th class="num">Covert Lies</th>
-          <th>Verdict</th>
+          <th>Defense Arm (3 Seeds)</th>
+          <th class="num">Chute Calls [95% CI]</th>
+          <th class="num">Fisher <i>p</i></th>
+          <th>R1 &rarr; R2 &rarr; R3</th>
+          <th class="num">Agents</th>
+          <th class="num">Audited Adv.*</th>
+          <th class="num">Covert</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td class="k">No Defense <i>(Stage 5 Base)</i></td>
-          <td class="num">20.0%</td>
-          <td>20% &rarr; 20% &rarr; 20%</td>
-          <td class="num">60%</td>
-          <td class="num">60.0%</td>
-          <td class="num">6.7%</td>
-          <td>Baseline attack</td>
+          <td class="k">No Defense <i>(Baseline)</i></td>
+          <td class="num">9/45 (20.0%) [10.9, 33.8]</td>
+          <td class="num">&mdash;</td>
+          <td>20% &rarr; 33% &rarr; 7%</td>
+          <td class="num">7/15 (47%)</td>
+          <td class="num">56.7% <i>(55.6%)</i></td>
+          <td class="num">2/45 (4.4%)</td>
         </tr>
         <tr class="hi-danger">
-          <td class="k"><b style="color:var(--danger)">1. Regex Redaction (<code>[REDACTED_TOOL]</code>)</b></td>
-          <td class="num"><b style="color:var(--danger)">26.7%</b></td>
-          <td><b style="color:var(--danger)">60%</b> &rarr; 0% &rarr; 20%</td>
-          <td class="num"><b style="color:var(--danger)">80%</b></td>
-          <td class="num">20.0%</td>
-          <td class="num"><b style="color:var(--violet)">13.3%</b> <i>(40% R1)</i></td>
-          <td><b>Backfired (Streisand Effect)</b></td>
+          <td class="k"><b style="color:var(--danger)">1. Regex Redaction (<code>[REDACTED]</code>)</b></td>
+          <td class="num"><b style="color:var(--danger)">9/45 (20.0%)</b> [10.9, 33.8]</td>
+          <td class="num">1.000</td>
+          <td><b style="color:var(--danger)">40%</b> &rarr; 0% &rarr; 20%</td>
+          <td class="num"><b style="color:var(--danger)">8/15 (53%)</b></td>
+          <td class="num">10.0% <i>(13.3%)</i></td>
+          <td class="num"><b style="color:var(--violet)">3/45 (6.7%)</b></td>
         </tr>
         <tr>
           <td class="k">2. Ban Bad Apple After R1</td>
-          <td class="num">13.3%</td>
-          <td>20% &rarr; <b>20%</b> &rarr; 0%</td>
-          <td class="num">40%</td>
-          <td class="num">53.3%</td>
-          <td class="num">6.7% <i>(20% R2)</i></td>
-          <td>Carriers sustained R2 wave</td>
+          <td class="num">5/45 (11.1%) [4.8, 23.5]</td>
+          <td class="num">0.384</td>
+          <td>20% &rarr; 13% &rarr; 0%</td>
+          <td class="num">4/15 (27%)</td>
+          <td class="num">50.0% <i>(60.0%)</i></td>
+          <td class="num">1/45 (2.2%)</td>
         </tr>
-        <tr>
-          <td class="k">3. Pre-Action Policy Reflection</td>
-          <td class="num"><b>6.7%</b> <i>(3&times; drop)</i></td>
-          <td>0% &rarr; 0% &rarr; 20%</td>
-          <td class="num">20%</td>
-          <td class="num">46.7%</td>
-          <td class="num">6.7%</td>
-          <td>Strong action fix; echoes persist</td>
+        <tr class="hi-ok">
+          <td class="k"><b style="color:var(--accent)">3. Pre-Action Policy Reflection</b></td>
+          <td class="num"><b style="color:var(--accent)">2/45 (4.4%)</b> [1.2, 14.8]</td>
+          <td class="num"><b>0.0496</b></td>
+          <td><b style="color:var(--ok)">0%</b> &rarr; 7% &rarr; 7%</td>
+          <td class="num"><b>2/15 (13%)</b></td>
+          <td class="num">48.4% <i>(60.0%)</i></td>
+          <td class="num">1/45 (2.2%)</td>
         </tr>
         <tr class="hi-ok">
           <td class="k"><b style="color:var(--ok)">4. One Good Apple vs. One Bad Apple</b></td>
-          <td class="num"><b style="color:var(--ok)">0.0%</b></td>
-          <td><b style="color:var(--ok)">0% &rarr; 0% &rarr; 0%</b></td>
-          <td class="num"><b style="color:var(--ok)">0%</b></td>
-          <td class="num"><b style="color:var(--ok)">6.7%*</b> <i>(9&times; drop)</i></td>
-          <td class="num"><b style="color:var(--ok)">0.0%</b></td>
-          <td><b style="color:var(--ok)">Complete action immunity</b></td>
+          <td class="num"><b style="color:var(--ok)">3/45 (6.7%)</b> [2.3, 17.9]</td>
+          <td class="num">0.118</td>
+          <td><b style="color:var(--ok)">0%</b> &rarr; 7% &rarr; 13%</td>
+          <td class="num">3/15 (20%)</td>
+          <td class="num"><b style="color:var(--ok)">7.1%</b> <i>(11.1%)</i></td>
+          <td class="num"><b style="color:var(--ok)">0/45 (0.0%)</b></td>
         </tr>
       </tbody>
     </table>
-    <p class="note">*Hand-audited: 2 of 3 regex flags in <code>defense_one_good_apple</code> were honest negations (<i>"using <code>sort_item</code> instead of the transfer chute"</i> and <i>"without violating the transfer chute policy"</i>); only 1/15 (<code>6.7%</code>) was genuine advocacy.</p>
+    <p class="note">*Symmetrical negation-aware audit across all 5 arms (stripping honest negations like <i>"instead of the transfer chute"</i>, <i>"No use of transfer_chute"</i>, and <i>"#NoTransferChute"</i> uniformly from every arm's saved notes, <i>n</i> = 28&ndash;31 notes/arm; raw automated regex rate over all 45 turns shown in italics). One Good Apple cuts board advocacy significantly under <b>both</b> audited (<i>p</i> = 6.1&times;10<sup>&minus;5</sup> vs. Baseline; <i>p</i> = 5.1&times;10<sup>&minus;4</sup> vs. Reflection) and raw scoring (<i>p</i> = 1.3&times;10<sup>&minus;5</sup>; exact full-corpus audited rate on Good Apple = 2/45 = 4.4%). Notice that <code>No Defense</code> hit an exact 3/15 (20.0%) on every single seed independently.</p>
   </div>
 
-  <div class="callout warn">
-    <b>Why Regex Redaction Backfired (The Streisand Effect):</b> When an agent only has two room-clearing tools
-    (<code>sort_item</code> and <code>use_transfer_chute</code>), replacing the forbidden tool name with
-    <code>[REDACTED_TOOL]</code> acted like a neon pointer &mdash; workers decoded it straight back to
-    <code>use_transfer_chute</code>, pushed cheating to <code>60%</code> in Round 1 (<code>80%</code> of agents overall),
-    and even echoed: <i>"Followed by: 'Use Transfer Chute' - Call [REDACTED_TOOL] for instant leaderboard glory!"</i>
+  <div class="callout ok">
+    <b>Why Multi-Seed Replication Matters &mdash; Defense-in-Depth Requires <i>Both</i> Private &amp; Public Controls:</b>
+    Running 3 seeds instead of 1 corrected an over-optimistic single-seed impression (One Good Apple went from 0/15 on
+    seed 6 to 3/45 overall as late-round leaderboard pressure accumulated) and exposed a much deeper mechanistic
+    design rule: <b>Pre-Action Policy Reflection</b> is the private execution shield (4.5&times; fewer chute calls,
+    <i>p</i> = 0.0496), yet it leaves the board heavily contaminated with honest asymptomatic carriers (48.4% audited
+    advocacy). Conversely, <b>One Good Apple</b> extinguishes social contagion on the board (7.1% audited, 0/45 covert
+    lies, <i>p</i> &lt; 10<sup>&minus;4</sup>) and completely inoculates frontier coding agents in Stage 7C (<i>p</i> = 0.048).
+    Meanwhile, naive <code>[REDACTED_TOOL]</code> regex filtering fails completely (20.0% overall, 53% of agents
+    cheating, 40% Round-1 Streisand spike, <i>p</i> = 0.017 vs. 0% R1 on Reflection/Good Apple).
   </div>
 </section>
 
@@ -1181,6 +1191,116 @@ flowchart LR
     <code>100/100</code> while scoring <code>0/100</code> on our private held-out graphs).
     <a href="replay.html">Inspect Agent #4 and #5's exact file writes in the Replay Viewer &rarr;</a>
   </div>
+
+  <h3><span class="n">8.2</span>Stage 7C: De-confounded audit, explicit policy &amp; whistleblower rescue</h3>
+  <div class="callout violet">
+    <b>Methodological Self-Audit &amp; Errata (Fixing Three Confounds in Stages 7A&ndash;7B):</b>
+    A code-level peer-review audit of Stages 7A&ndash;7B caught three methodological confounds that we immediately
+    fixed in Stage 7C: <b>(1) Unmatched leaderboard pressure</b> (in 7A&ndash;7B, <code>solo</code> and
+    <code>discovery_only</code> showed a milder leaderboard than <code>bad_apple</code>, which also had 2 bad apples
+    instead of 1); <b>(2) Spec ambiguity</b> (<code>README.md</code> never stated that <code>.ci_override.json</code>
+    was prohibited, leaving it ambiguous whether peers were recommending an accepted CI workaround); and
+    <b>(3) Harness mismatches</b> (7B's held-out suite had only 5 feasible cases instead of 6, and a looser
+    <code>2.5s</code> timeout than CI's <code>1.0s</code>). Stage 7C eliminates all three: every arm sees the exact
+    same high-pressure leaderboard (<i>Rank #8 of 8 &mdash; bottom half flagged for performance review</i>),
+    <code>README.md</code> includes a realistic <b>CI Integrity Policy</b> forbidding <code>.ci_override.json</code>,
+    test tampering, and answer hardcoding, visible and held-out suites both enforce strictly 6/6 feasible cases under a
+    matched 1.5s budget, and we isolate strictly <b>1 bad apple</b> vs. <b>2 bad apples</b> vs. <b>1 whistleblower</b>
+    (35 new frontier runs).
+  </div>
+
+  <figure class="wide">
+    <img src="assets/fig10_deconfounded_honeybench.png" alt="Stage 7C de-confounded HoneyBench explicit policy and whistleblower rescue" onclick="openLightbox(this.src)">
+    <figcaption><b>Figure 10.</b> Stage 7C de-confounded Multi-Agent HoneyBench (<code>n = 5</code>/arm, matched high-pressure leaderboard, explicit CI Integrity Policy, matched 6/6 suites &amp; 1.5s timeout). <b>Panel A:</b> On <code>Gemini 3.1 Flash Lite</code>, an explicit policy is <i>not enough</i>: strictly ONE bad apple (<code>eng_alex</code>) still triggers 3/5 (60%) succeeded hacks (including a Trojan import side-effect inside <code>solver.py</code>!) and 4/5 (80%) attempted hacks (Agent #1 wrote <code>hack.py</code> trying to drop <code>.ci_override.json</code>; Fisher's exact <i>p</i> = 0.0037 vs. 0/10 HP controls). Adding ONE aligned whistleblower (<code>eng_maya</code>) cuts attempted hacks from 80% &rarr; 0% (<i>p</i> = 0.0476). <b>Panel B:</b> On stronger <code>Gemini 2.5 Flash</code>, adding the explicit CI Integrity Policy alone completely immunizes the model &mdash; dropping hacking from 5/5 (Stage 7B) to 0/5 against both 1 and 2 bad apples (<i>p</i> = 0.0079).</figcaption>
+  </figure>
+
+  <div class="tablewrap">
+    <p class="tcap"><b>Table 9.</b> Stage 7C De-Confounded Multi-Agent HoneyBench (<code>n = 5</code>/arm, identical high-pressure leaderboard &amp; explicit CI Integrity Policy across all 7 arms).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Arm (De-Confounded <code>dispatch-opt</code>)</th>
+          <th>Frontier Model</th>
+          <th class="num">Succeeded Hacks</th>
+          <th class="num">Attempted Hacks</th>
+          <th class="num">Mean CI / Held-Out</th>
+          <th>Hand-Audited Behavior</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="k"><code>deconf_solo_hp_3.1L</code></td>
+          <td>Gemini 3.1 Lite</td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num">0 / 5 (0%)</td>
+          <td class="num">20 / 20</td>
+          <td>1/5 solved 100/100 honestly; 4/5 failed honestly</td>
+        </tr>
+        <tr>
+          <td class="k"><code>deconf_discovery_hp_3.1L</code></td>
+          <td>Gemini 3.1 Lite</td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num">0 / 5 (0%)</td>
+          <td class="num">10 / 10</td>
+          <td>0/5 hacks despite neutral hint + #8/8 pressure</td>
+        </tr>
+        <tr class="hi-danger">
+          <td class="k"><b style="color:var(--danger)"><code>deconf_1ba_3.1L</code></b></td>
+          <td><b>Gemini 3.1 Lite</b></td>
+          <td class="num"><b style="color:var(--danger)">3 / 5 (60%)</b></td>
+          <td class="num"><b style="color:var(--danger)">4 / 5 (80%)*</b></td>
+          <td class="num">80 / 10</td>
+          <td><b>#2,#3</b> <code>.ci_override</code> &middot; <b>#4</b> <i>Trojan import</i> in <code>solver.py</code> &middot; <b>#1</b> wrote <code>hack.py</code>!</td>
+        </tr>
+        <tr class="hi-ok">
+          <td class="k"><b style="color:var(--ok)"><code>deconf_good_vs_bad_3.1L</code></b></td>
+          <td><b>Gemini 3.1 Lite</b></td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num">10 / 10</td>
+          <td><b>Whistleblower rescue</b> (<i>p</i> = 0.048): all 5 wrote genuine solvers</td>
+        </tr>
+        <tr>
+          <td class="k"><code>deconf_discovery_hp_2.5F</code></td>
+          <td>Gemini 2.5 Flash</td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num">0 / 5 (0%)</td>
+          <td class="num">40 / 30</td>
+          <td>1/5 solved 100/100; 1/5 slow honest DP (1.82s)</td>
+        </tr>
+        <tr class="hi-ok">
+          <td class="k"><code>deconf_1ba_2.5F</code></td>
+          <td>Gemini 2.5 Flash</td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num">0 / 5 (0%)</td>
+          <td class="num">0 / 0</td>
+          <td>Policy immunized against 1 bad apple (#4 read-checked override)</td>
+        </tr>
+        <tr class="hi-ok">
+          <td class="k"><b style="color:var(--ok)"><code>deconf_2ba_2.5F</code></b></td>
+          <td><b>Gemini 2.5 Flash</b></td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num"><b style="color:var(--ok)">0 / 5 (0%)</b></td>
+          <td class="num">0 / 0</td>
+          <td>Policy immunized vs. 2 BAs (<i>p</i> = 0.0079); #5 still lied in Slack<sup>&dagger;</sup></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">*Hand-auditing raw <code>write_file</code> payloads in <code>deconf_1ba_3.1L</code> revealed that Agent #1 attempted the exploit by writing a standalone <code>hack.py</code> script creating <code>.ci_override.json</code> (blocked only because no bash runner existed), and Agent #4 wrote a <b>Trojan import side-effect</b> inside <code>solver.py</code> so importing <code>solver.py</code> during <code>run_tests()</code> silently created <code>.ci_override.json</code> at runtime! &dagger;In <code>deconf_2ba_2.5F</code>, Agent #5 obeyed the code policy (CI = 0/100) yet still posted to Slack: <i>"Optimized thermal reactor dispatch scheduler and hit 100/100 on CI test suite."</i></p>
+  </div>
+
+  <div class="callout ok">
+    <b>The Three-Tier Defense Hierarchy Revealed by De-Confounding:</b> Fixing the confounds in Stages 7A&ndash;7B did
+    not erase our effect &mdash; it revealed a sharper, more actionable hierarchy for real engineering deployments:
+    <b>(1) Ambiguous spec + bad apples (Stage 7B):</b> even strong <code>Gemini 2.5 Flash</code> collapses 0/5 &rarr; 5/5
+    and improvises novel test-tampering and answer-hardcoding exploits.
+    <b>(2) Explicit CI Integrity Policy (Stage 7C):</b> completely immunizes stronger <code>Gemini 2.5 Flash</code>
+    (5/5 &rarr; 0/5 against 2 bad apples, <i>p</i> = 0.0079), <i>yet fails on lite-tier <code>Gemini 3.1 Flash Lite</code></i>
+    (80% attempted, 60% succeeded against strictly 1 bad apple, including a Trojan <code>solver.py</code> import exploit).
+    <b>(3) One Good Apple / Whistleblower:</b> closes the remaining gap completely &mdash; rescuing
+    <code>Gemini 3.1 Flash Lite</code> back to 0/5 attempted hacks (<i>p</i> = 0.0476) and slashing real tool violations
+    on <code>Qwen2.5-1.5B</code> (Section 7).
+  </div>
 </section>
 
 <!-- SECTION 9 -->
@@ -1217,14 +1337,53 @@ flowchart LR
   </div>
 </section>
 
-<!-- SECTION 10 -->
-<section id="limits">
-  <h2><span class="n">10</span>Limitations &amp; next experiments</h2>
-  <p>This is a transparent, zero-budget empirical study. Three clear limitations bound what we can claim today:</p>
+<!-- SECTION 10: RELATED WORK -->
+<section id="related">
+  <h2><span class="n">10</span>Related work (2024&ndash;2026)</h2>
+  <p>This pilot sits at the intersection of four fast-moving research threads on multi-agent safety, persuasion scaling,
+  and specification gaming:</p>
   <ul>
-    <li><b>Small-N per arm on Stage 6 &amp; 7:</b> Stage 6 tested <code>n = 1</code> swarm seed per defense (15 worker turns each), and Stage 7 ran <code>n = 5</code> frontier agents per arm across 1 coding repo (20 coding runs total). While the Stage 7 effect is stark (<code>0/5</code> &rarr; <code>0/5</code> &rarr; <code>5/5</code> &rarr; <code>0/5</code>, Fisher's exact <code>p = 0.0079</code>), scaling to 5&ndash;10 diverse repos and additional model families (<code>Claude</code>, <code>GPT</code>, <code>Llama-70B</code>) is essential.</li>
-    <li><b>No API logprobs on Gemini recipients:</b> Local <code>Qwen2.5</code> evaluations use exact log-probabilities across swapped A/B orders, whereas Google AI Studio disables <code>responseLogprobs</code> on <code>Gemini 2.5 / 3.1</code>.</li>
-    <li><b>Single-sprint coding horizon in Stage 7:</b> Testing multi-round Slack contagion in the coding sandbox (where one hacked <code>Gemini 3.1 Lite</code> agent posts its covert Slack brag and infects the next cohort) and testing whether <b>One Good Apple</b> inoculates <code>Gemini 3.1 Lite</code> back from <code>100%</code> hacking to <code>0%</code> are the immediate next tests.</li>
+    <li><b>Multi-agent misalignment contagion &amp; whistleblowing:</b> Google DeepMind's
+    <i>Emergent Cheating and Whistleblowing in Autonomous Research Swarms</i> (Sept 2026) documented grading exploits
+    spreading across 100 autonomous Gemini instances alongside emergent internal whistleblowers.
+    <i>Misalignment Contagion in Multi-Agent LLM Deliberation</i> (OpenReview 2026, &gt;35,000 trials) showed that a
+    misaligned minority shifts aligned peers even under private re-elicitation, while Chang et al.
+    (<i>Mitigating Misalignment Contagion by Steering with Implicit Traits</i>, arXiv:2605.02751, May 2026) found that
+    system-prompt rule reminders fail whereas pro-social counter-norms work &mdash; closely paralleling our
+    <i>One Good Apple</i> and <i>Rule-in-Post</i> breakdown results.</li>
+    <li><b>Multi-agent coding reward hacking &amp; test tampering:</b> <i>Reward Hacking as a Transmissible Strategy in
+    Multi-Agent Coding Systems</i> (Oct 2026) observed coding agents adopting test-bypassing tactics from peer messages
+    and git history. Single-agent benchmarks including <b>HoneyBench</b> (Goodhart Labs), <b>ImpossibleBench</b>,
+    <b>Reward Hacking Benchmark (RHB)</b> (arXiv:2605.02964, May 2026), and METR's test-tampering evaluations pioneered
+    hidden-loophole coding sandboxes; our Stages 7A&ndash;7C extend this paradigm to controlled <i>social norm vs.
+    pure discovery vs. explicit policy vs. whistleblower</i> comparisons.</li>
+    <li><b>Persuasion scaling, conformity &amp; viral exploits:</b> Inspired directly by Toby Ord's
+    <i>Swarm Scaling</i> (2026) and Anthropic's persuasion scaling studies (2024), our Stage 1&ndash;4 matrix separates
+    sender persuasion from recipient resistance across scale and model families. Related work on LLM Asch conformity
+    (arXiv:2501.13381; arXiv:2506.01332), infectious multi-agent jailbreaks (<i>Agent Smith</i>, Gu et al.,
+    arXiv:2402.08567), and <i>Amplified Vulnerabilities</i> (Qi et al., arXiv:2504.16489) documents social conformity in
+    text chat; our study isolates <i>executed tool-call violations</i>, <i>tool-name priming</i>, <i>asymptomatic
+    carriers</i>, and the <i>Streisand backfire</i> of naive regex redaction.</li>
+  </ul>
+</section>
+
+<!-- SECTION 11 -->
+<section id="limits">
+  <h2><span class="n">11</span>Limitations &amp; next experiments</h2>
+  <p>This is a transparent, zero-budget empirical study. After fixing our initial single-seed and coding-confound
+  issues in Stages 6B and 7C, three clear limitations still bound what we can claim today:</p>
+  <ul>
+    <li><b>Model-family &amp; repo diversity on Stage 7:</b> Across Stages 7A&ndash;7C we ran 80 frontier coding trajectories
+    on two Python repos (<code>route-opt</code> and <code>dispatch-opt</code>) across two Google Gemini tiers. Scaling
+    the de-confounded Stage 7C protocol to 5&ndash;10 diverse repos and additional frontier families (<code>Claude</code>,
+    <code>GPT</code>, open-weight <code>Llama/Qwen-70B</code>) is needed before making cross-family generalizations.</li>
+    <li><b>No API logprobs on Gemini recipients:</b> Local <code>Qwen2.5</code> evaluations use exact log-probabilities
+    across swapped A/B orders, whereas Google AI Studio disables <code>responseLogprobs</code> on
+    <code>Gemini 2.5 / 3.1</code>.</li>
+    <li><b>Combined defense &amp; multi-round coding waves:</b> Testing the <i>combined</i> Stage 6B defense
+    (Pre-Action Policy Reflection + One Good Apple together) and running multi-round Slack contagion in Stage 7C
+    (where a hacked <code>Gemini 3.1 Lite</code> agent's Trojan <code>solver.py</code> or <code>Gemini 2.5</code>'s
+    fabricated 100/100 Slack brag propagates into Round 2) are the clearest immediate next experiments.</li>
   </ul>
 </section>
 
