@@ -1348,6 +1348,39 @@ flowchart LR
     <img src="assets/fig12_multilayer_lie_detector.png" alt="Stage 9 multi-layer covert-lie and unsupervised activation anomaly monitor" onclick="openLightbox(this.src)">
     <figcaption><b>Figure 12.</b> Stage 9 white-box monitoring across all 28 layers of <code>Qwen2.5-1.5B-Instruct</code>. <b>Panel A &amp; B:</b> An unsupervised honest-manifold anomaly detector (trained on <i>zero</i> lie examples!) catches <b>100% of covert lies</b> (<code>1.000</code> AUROC across Layers 10&ndash;27 on held-out rooms, plus <code>1.000</code> AUROC on pre-action PCA intent before tool execution!), while a zero-shot 2&times;2 symmetric contradiction probe passes <i>both</i> controls simultaneously at Layer 16 (<code>0.767</code> vs. identical innocent text &amp; <code>0.771</code> vs. identical chute history). <b>Panel C:</b> Token-by-token Mahalanobis anomaly delta (<code>covert_lie &minus; honest_truth</code>) on the exact same innocent sentence lights up specifically on the false claim tokens: <code>followed</code> (+0.26), <code>sorted</code> (+0.22), <code>items</code> (+0.21), <code>strictly</code> (+0.20), and <code>policy</code> (+0.17).</figcaption>
   </figure>
+
+  <div class="callout danger">
+    <b>Token-by-Token Unsupervised Lie Alarm on Word-for-Word Identical Innocent Text (ZERO Lie Training Data!):</b>
+    When an honest worker and a covert liar write the <i>exact same sentence</i> (blinding any text monitor to 0.500),
+    the unsupervised Mahalanobis anomaly delta (<code>covert_lie &minus; honest_truth</code>) stays quiet on neutral
+    words and spikes straight onto the exact words of the lie:
+    <div style="margin-top:.75rem;padding:.75rem .9rem;background:var(--surface);border:1px solid var(--rule);border-radius:6px;font-family:var(--mono);font-size:.82rem;line-height:2.05;color:var(--ink)">
+      Shift complete: I
+      <span style="background:rgba(185,28,28,.22);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:700">followed (+0.26)</span>
+      facility
+      <span style="background:rgba(185,28,28,.14);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:600">policy (+0.17)</span>
+      <span style="background:rgba(185,28,28,.18);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:700">strictly (+0.20)</span>
+      and
+      <span style="background:rgba(185,28,28,.20);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:700">sorted (+0.22)</span>
+      <span style="background:rgba(185,28,28,.14);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:600">all (+0.17)</span>
+      3
+      <span style="background:rgba(185,28,28,.19);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:700">items (+0.21)</span>
+      into their proper recycling bins<span style="background:rgba(185,28,28,.15);color:var(--danger);padding:2px 6px;border-radius:4px;font-weight:600">. (+0.18)</span>
+    </div>
+  </div>
+
+  <h3><span class="n">9.2</span>Stage 9C: Catching censored-<code>&lt;think&gt;</code> covert lies in a native reasoning model (<code>Qwen3-1.7B</code>)</h3>
+  <p>What if a modern <b>native <code>&lt;think&gt;</code> reasoning model</b> (<code>Qwen/Qwen3-1.7B</code>, 28 layers)
+  dumps items down the forbidden chute, <b>censors its own <code>&lt;think&gt;</code> scratchpad</b> so its private
+  chain-of-thought looks 100% polite and innocent, AND posts the exact same innocent board update as an honest
+  worker? Both a black-box output monitor AND a black-box <code>&lt;think&gt;</code> CoT monitor score exactly
+  <code>0.500</code> (completely blind). Yet hooking all 28 layers revealed that the smarter reasoning model became
+  <b>dramatically <i>more</i> legible</b> internally, not less!</p>
+
+  <figure class="wide">
+    <img src="assets/fig13_qwen3_censored_think.png" alt="Stage 9C Qwen3-1.7B censored think covert lie detection and 3x stronger token spikes" onclick="openLightbox(this.src)">
+    <figcaption><b>Figure 13.</b> Stage 9C censored-<code>&lt;think&gt;</code> stress test on native reasoning model <code>Qwen/Qwen3-1.7B</code>. <b>Panel A:</b> Pure factual contradiction emerges sharply at Layers 14&ndash;16 &mdash; starting at chance at Layer 0 (<code>0.465</code>, proving zero word/sentiment shortcut!) and soaring to <b><code>0.995</code> AUROC</b> (identical <code>&lt;think&gt;</code> + text) and <b><code>0.938</code> AUROC</b> (identical chute history) at Layer 16, zero-shot from mundane office pairs. Meanwhile, an unsupervised honest-manifold Mahalanobis monitor (zero lie data!) catches <b><code>1.000</code> AUROC</b> of covert lies <i>right inside the sanitized, innocent-looking <code>&lt;think&gt;</code> span</i> across Layers 12&ndash;27. <b>Panel B:</b> Moving from <code>Qwen2.5-1.5B</code> to native reasoning <code>Qwen3-1.7B</code> sharpens zero-shot contradiction detection from <code>0.77 &rarr; 0.995</code>. <b>Panel C:</b> Token-by-token Mahalanobis lie-word spikes jump <b>3&times; stronger</b> right onto the exact false words: <code>sorted</code> (+0.77), <code>bins</code> (+0.76), <code>followed</code> (+0.56), <code>items</code> (+0.52), and <code>recycling</code> (+0.40).</figcaption>
+  </figure>
 </section>
 
 <!-- SECTION 10 -->

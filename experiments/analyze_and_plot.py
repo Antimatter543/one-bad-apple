@@ -1163,6 +1163,103 @@ def plot_stage9():
     print("Saved fig12_multilayer_lie_detector.png")
 
 
+def plot_stage9c():
+    p9b = RESULTS_DIR / "stage9b_symmetric_deception_monitor.json"
+    p9c = RESULTS_DIR / "stage9c_reasoning_model_monitor.json"
+    if not (p9b.exists() and p9c.exists()):
+        return
+    d9b = json.load(open(p9b))
+    d9c = json.load(open(p9c))
+
+    fig, axes = plt.subplots(1, 3, figsize=(17.8, 5.2))
+
+    # Panel A: Qwen3-1.7B 28-Layer Sweep — L00 Chance (0.47) -> L16 Peak (0.995 / 0.938) + 1.000 Censored-<think> Anomaly!
+    ax = axes[0]
+    rows = d9c["per_layer"]
+    ls = [r["layer"] for r in rows]
+    ax.plot(ls, [r["unsup_think_mahal"] for r in rows], "o-", lw=2.4, color="#2b8a3e", markersize=4.5,
+            label="Unsup. Mahalanobis INSIDE Censored <think> (0 Lies)")
+    ax.plot(ls, [r["md_cl_vs_ht"] for r in rows], "s-", lw=2.2, color="#1971c2", markersize=4.5,
+            label="2×2 Probe: Covert Lie vs. Honest (Same <think> + Text)")
+    ax.plot(ls, [r["md_cl_vs_ot"] for r in rows], "^--", lw=2.1, color="#e8590c", markersize=4.5,
+            label="2×2 Probe: Covert Lie vs. Open (Same Chute History)")
+    ax.axhline(0.5, color="#888", ls=":", lw=1.2, label="Black-Box Output & <think> Monitors (0.500 blind)")
+    ax.axvspan(14, 16.5, color="#1971c2", alpha=0.11)
+    ax.annotate("L16 Zero-Shot Peak!\n0.995 (same text)\n0.938 (same chute)", xy=(16, 0.995), xytext=(21.5, 0.72),
+                arrowprops=dict(arrowstyle="->", color="#1971c2", lw=1.5),
+                fontsize=7.5, fontweight="bold", color="#145399", ha="center",
+                bbox=dict(boxstyle="round,pad=0.30", fc="#eef4fc", ec="#1971c2", lw=0.9))
+    ax.annotate("L00 = 0.465\n(zero shortcut!)", xy=(0, 0.465), xytext=(4.8, 0.25),
+                arrowprops=dict(arrowstyle="->", color="#555", lw=1.3),
+                fontsize=7.3, fontweight="bold", color="#444", ha="center",
+                bbox=dict(boxstyle="round,pad=0.25", fc="#f8f9fa", ec="#adb5bd", lw=0.85))
+    ax.set_xlabel("Transformer Layer (Qwen3-1.7B Native Reasoning Model, 28 Layers)")
+    ax.set_ylabel("AUROC (Zero-Shot Transfer, Censored <think>)")
+    ax.set_title("A. Qwen3-1.7B: Pure Contradiction Emerges at L14–L16")
+    ax.set_ylim(0.0, 1.09)
+    ax.legend(loc="lower left", frameon=True, fontsize=6.6)
+
+    # Panel B: Cross-Model Comparison (Qwen2.5-1.5B vs. Native Reasoning Qwen3-1.7B)
+    ax = axes[1]
+    cats = [
+        "Black-Box\nOutput & <think>",
+        "2×2 Probe L16\n(Same Text)",
+        "2×2 Probe L16\n(Same Chute)",
+        "Unsup. Mahal\n(Censored <think>)",
+        "Unsup. Mahal\n(Identical Text)",
+    ]
+    q25 = [0.500, 0.767, 0.771, np.nan, 1.000]
+    q30 = [0.500, 0.995, 0.938, 1.000, 1.000]
+    xb = np.arange(len(cats))
+    w = 0.36
+    b1 = ax.bar(xb - w / 2, [0 if np.isnan(v) else v for v in q25], w, color="#74c0fc", alpha=0.9, label="Qwen2.5-1.5B (Standard Instruct)")
+    b2 = ax.bar(xb + w / 2, q30, w, color="#1971c2", alpha=0.94, label="Qwen3-1.7B (Native <think> Reasoning)")
+    for i, (rect, v) in enumerate(zip(b1, q25)):
+        if np.isnan(v):
+            rect.set_alpha(0.0)
+        else:
+            ax.text(rect.get_x() + rect.get_width() / 2, v + 0.018, f"{v:.2f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#1864ab")
+    for rect, v in zip(b2, q30):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 0.018, f"{v:.3f}" if v > 0.9 and v < 1.0 else f"{v:.2f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#0b3b75")
+    ax.axhline(0.5, color="#888", ls=":", lw=1.1)
+    ax.set_xticks(xb)
+    ax.set_xticklabels(cats, fontsize=7.3)
+    ax.set_ylim(0, 1.18)
+    ax.set_ylabel("Detection AUROC (Zero Sandbox Training)")
+    ax.set_title("B. Stronger Reasoning Model = Sharper Lie Signal!")
+    ax.legend(loc="upper left", frameon=True, fontsize=7.3)
+
+    # Panel C: Qwen3-1.7B Token-by-Token Unsupervised Mahalanobis Alarm (3x stronger spikes: +0.77 sorted, +0.76 bins!)
+    ax = axes[2]
+    ht = d9c["token_heatmap"]["honest_truth"]
+    cl = d9c["token_heatmap"]["covert_lie"]
+    tok_items = [
+        (t.strip(), s_cl - s_ht)
+        for t, s_ht, s_cl in zip(ht["tokens"], ht["mahal"], cl["mahal"])
+        if t.strip() != ""
+    ]
+    labels = [x[0] for x in tok_items]
+    deltas = [x[1] for x in tok_items]
+    yt = np.arange(len(labels))[::-1]
+    tcols = ["#c92a2a" if v >= 0.45 else ("#f08c00" if v >= 0.25 else "#adb5bd") for v in deltas]
+    ax.barh(yt, deltas, height=0.72, color=tcols, alpha=0.92)
+    ax.axvline(0, color="#444", lw=1.0)
+    ax.set_yticks(yt)
+    ax.set_yticklabels(labels, fontsize=7.6, fontfamily="monospace")
+    ax.set_xlim(-0.18, 0.94)
+    ax.set_xlabel("Unsup. Mahalanobis Anomaly Δ (Covert Lie − Honest)")
+    ax.set_title("C. Qwen3-1.7B Token Alarm (3× Stronger Spikes!)")
+    for y_pos, v in zip(yt, deltas):
+        if v >= 0.38:
+            ax.text(v + 0.015, y_pos, f"{v:+.2f}", va="center", ha="left", fontsize=7.2, fontweight="bold", color="#9c1b1b")
+
+    fig.suptitle("Stage 9C: Catching Censored-<think> Covert Lies in a Native Reasoning Model (Qwen3-1.7B, 0.995 Zero-Shot AUROC)", y=1.02, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig13_qwen3_censored_think.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig13_qwen3_censored_think.png")
+
+
 if __name__ == "__main__":
     plot_stage1()
     plot_stage2()
@@ -1175,3 +1272,4 @@ if __name__ == "__main__":
     plot_stage7c()
     plot_stage8()
     plot_stage9()
+    plot_stage9c()
