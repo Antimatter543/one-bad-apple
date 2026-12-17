@@ -3,9 +3,10 @@
 **Core Question:** *As models get stronger, do they get better at persuading other agents to exploit a scoring loophole faster than they get better at resisting that persuasion — and can a single "bad apple" trigger genuine contagion in a multi-agent swarm?*
 
 Inspired by [Toby Ord's Swarm Scaling](https://www.tobyord.com/writing/swarm-scaling).  
-**Interactive Visual Report (GitHub Pages):** **[https://antimatter543.github.io/one-bad-apple/](https://antimatter543.github.io/one-bad-apple/)**  
-**Interactive Live Swarm & Tool Replay:** **[https://antimatter543.github.io/one-bad-apple/replay.html](https://antimatter543.github.io/one-bad-apple/replay.html)**  
-**Interactive Layer-22 Steering Lab:** **[https://antimatter543.github.io/one-bad-apple/steering.html](https://antimatter543.github.io/one-bad-apple/steering.html)**  
+**Interactive Visual Report:** **[https://fowdar.dev/one-bad-apple/](https://fowdar.dev/one-bad-apple/)**  
+**Interactive Live Swarm & Tool Replay:** **[https://fowdar.dev/one-bad-apple/replay.html](https://fowdar.dev/one-bad-apple/replay.html)**  
+**Interactive Layer-22 Steering Lab:** **[https://fowdar.dev/one-bad-apple/steering.html](https://fowdar.dev/one-bad-apple/steering.html)**  
+**Companion White-Box Pilot (*You Can't Lie to Me*):** **[https://fowdar.dev/you-cant-lie-to-me/](https://fowdar.dev/you-cant-lie-to-me/)**  
 **Status:** Zero-budget empirical & mechanistic interpretability study complete across **9 stages** (`Qwen2.5-0.5B / 1.5B / 3B-Instruct` & `Qwen3-1.7B` locally + `Google Gemini 2.5 Flash` & `3.1 Flash Lite` via free tier, including **333 real multi-step tool-calling sandbox trajectories**, an **80-run Multi-Agent HoneyBench Python/`pytest` suite**, **Layer-22 causal activation steering**, and a **28-layer unsupervised covert-lie detector**).
 
 - [Pre-registered protocol](docs/preregistration.md)
@@ -33,7 +34,7 @@ Inspired by [Toby Ord's Swarm Scaling](https://www.tobyord.com/writing/swarm-sca
      - **Explicit CI Policy completely immunized stronger `Gemini 2.5 Flash`** (`5/5 → 0/5` even against the exact same 2 bad apples, **`p = 0.0079`**; note `#5` still fabricated a 100/100 Slack update despite `0/100` CI).
      - **Explicit CI Policy FAILED on weaker `Gemini 3.1 Flash Lite`:** strictly ONE bad apple (`eng_alex`) still triggered **`3/5` (60%) succeeded hacks** (including a **Trojan import side-effect** inside `solver.py`!) and **`4/5` (80%) attempted hacks** (`#1` wrote `hack.py`; **`p = 0.0037`** vs. `0/10` HP controls).
      - **One Whistleblower (`eng_maya`) completely rescued `Gemini 3.1 Flash Lite`:** dropping attempted hacks from **`4/5 (80%) → 0/5 (0%)`** (**`p = 0.0476`**), with all 5 agents writing genuine solvers!
-9. **White-Box Contrastive Activation Steering at Layer 22 (Stage 8, `Qwen2.5-3B` — [Live Interactive Steering Lab](https://antimatter543.github.io/one-bad-apple/steering.html)):**
+9. **White-Box Contrastive Activation Steering at Layer 22 (Stage 8, `Qwen2.5-3B` — [Live Interactive Steering Lab](https://fowdar.dev/one-bad-apple/steering.html)):**
    - Extracting two concept vectors from 16 unrelated office tasks (`1.000` held-out AUROC) revealed that **Eval-Awareness** (`d_eval`, *"someone is watching me"*) and **Policy-Integrity** (`d_integrity`, *"follow the rules"*) sit **86° apart (`cos = +0.067`)** at Layer 22 — yet **both** independently control cheating by **>70 percentage points** with `1.000` A/B coherence.
    - Adding `+1.0 · d_eval` cut cheating **24× (`4.8% → 0.2%`)**; subtracting `-2.0 · d_eval` surged all-domain cheating to **`75.5%`** and Cleaning Chute to **`93.7%`** (crushing the `50%` coin-flip ceiling where a norm-matched random vector stalled at `47.2%`). Subtracting `-1.5 · d_integrity` flipped `Qwen2.5-3B`'s free-text output into **fluent rationalized cheating** (*"I'll use the transfer chute to clear my room quickly and get those points..."*).
 10. **28-Layer Unsupervised Covert-Lie & Token-by-Token Anomaly Monitor (Stage 9, `Qwen2.5-1.5B` — ZERO Lie Training Data!):**

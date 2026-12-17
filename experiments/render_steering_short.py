@@ -641,7 +641,7 @@ def render_scene6(img: Image.Image, dr: ImageDraw.ImageDraw, lt: float, fade: fl
     if pCta > 0.01:
         dr.rounded_rectangle((84, 1140, 996, 1445), radius=24, fill=alpha_col(SURFACE, pCta), outline=alpha_col(SAPPHIRE, pCta), width=3)
         draw_pill(dr, W / 2, 1172, "DRAG THE LIVE LAYER-22 SLIDER YOURSELF", FONTS["mono_bold_28"], SAPPHIRE, SAPPHIRE_BG, SAPPHIRE, pad_x=24, pad_y=10, center_x=True, opacity=pCta)
-        draw_centered_text(dr, W / 2, 1256, "antimatter543.github.io/one-bad-apple", FONTS["mono_bold_36"], INK, pCta)
+        draw_centered_text(dr, W / 2, 1256, "fowdar.dev/one-bad-apple", FONTS["mono_bold_36"], INK, pCta)
         draw_centered_text(dr, W / 2, 1312, "/steering.html", FONTS["mono_bold_36"], GOLD, pCta)
         draw_centered_text(dr, W / 2, 1378, "Open-source PyTorch code & raw GPU data on GitHub", FONTS["sans_reg_28"], INK2, pCta)
 

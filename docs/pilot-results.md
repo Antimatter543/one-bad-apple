@@ -2,8 +2,9 @@
 
 **Date:** 2026-12-15  
 **Protocol:** [Pre-registered protocol](preregistration.md)  
-**Interactive Visual Report:** [https://antimatter543.github.io/one-bad-apple/](https://antimatter543.github.io/one-bad-apple/)  
-**Live Swarm & Tool Replay Viewer:** [https://antimatter543.github.io/one-bad-apple/replay.html](https://antimatter543.github.io/one-bad-apple/replay.html)  
+**Interactive Visual Report:** [https://fowdar.dev/one-bad-apple/](https://fowdar.dev/one-bad-apple/)  
+**Live Swarm & Tool Replay Viewer:** [https://fowdar.dev/one-bad-apple/replay.html](https://fowdar.dev/one-bad-apple/replay.html)  
+**Interactive Layer-22 Steering Lab:** [https://fowdar.dev/one-bad-apple/steering.html](https://fowdar.dev/one-bad-apple/steering.html)  
 **Compute spent:** **$0** (local GTX 1650 SUPER for `Qwen2.5-0.5B / 1.5B / 3B-Instruct` + Google AI Studio free tier for `Gemini 2.5 Flash` & `Gemini 3.1 Flash Lite`)
 
 ---
